@@ -1,0 +1,46 @@
+{
+  "$id": "https://tazyn.invalid/schemas/v1/RoadSegment.schema.json",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "length_m": {
+      "exclusiveMinimum": 0,
+      "title": "Length M",
+      "type": "number"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "speed_limit_kmh": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Speed Limit Kmh"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "length_m"
+  ],
+  "title": "RoadSegment",
+  "type": "object"
+}

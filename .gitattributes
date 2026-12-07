@@ -1,0 +1,7 @@
+# Normalise text to LF in the repository (golden fixtures are byte-compared).
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.jpg binary
+*.ico binary

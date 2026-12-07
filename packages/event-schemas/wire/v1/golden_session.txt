@@ -1,0 +1,95 @@
+# TAZYN controller wire protocol v1 — golden session (cross-language contract).
+# Lines '> ' are inputs, '< ' are the exact expected outputs, in order.
+# Controller: default TimingConfig with allow_fault_injection=true, simulation clock.
+# Verified by: edge/qnx-controller/tests/test_wire.cpp and edge/protocol-adapters/tests/test_golden.py
+# Regenerate ONLY for an intentional protocol/behaviour change (tools/regen_golden.py); review the diff.
+> TICK v=1 now=0
+< EVT v=1 t=0 type=START state=INIT_ALL_RED mode=FIXED_TIME
+< STATE v=1 t=0 state=INIT_ALL_RED mode=FIXED_TIME ns=R ew=R elapsed=0 green=0 plan_ns=20000 plan_ew=20000 cycle=0 preempt=none contact_age=-1 accepted=0 rejected=0 fallbacks=0 fault=none late=0 dropped=0
+> TICK v=1 now=4000
+< EVT v=1 t=4000 type=LATE_EVALUATION gap_ms=4000 limit_ms=1000
+< EVT v=1 t=4000 type=TRANSITION from=INIT_ALL_RED to=NS_GREEN why=startup_clearance_done green_ms=20000
+< STATE v=1 t=4000 state=NS_GREEN mode=FIXED_TIME ns=G ew=R elapsed=0 green=20000 plan_ns=20000 plan_ew=20000 cycle=1 preempt=none contact_age=-1 accepted=0 rejected=0 fallbacks=0 fault=none late=1 dropped=0
+> REC v=1 id=r1 seq=1 issued=4000 ttl=10000 ns=25000 ew=15000 conf=900 reason=queue_weighted
+< EVT v=1 t=4000 type=MODE from=FIXED_TIME to=ADAPTIVE why=recommendation_accepted
+< EVT v=1 t=4000 type=REC_ACCEPTED id=r1 seq=1 ns_ms=25000 ew_ms=15000 applies=next_green reason=queue_weighted
+< ACK v=1 cmd=REC id=r1 result=ACCEPTED code=NONE detail=applies_from_next_green
+> REC v=1 id=r1 seq=1 issued=4000 ttl=10000 ns=25000 ew=15000 conf=900
+< EVT v=1 t=4000 type=REC_REJECTED code=REPLAY detail=seq_not_increasing
+< ACK v=1 cmd=REC id=r1 result=REJECTED code=REPLAY detail=seq_not_increasing
+> REC v=1 id=r2 seq=2 issued=4000 ttl=10000 ns=3000 ew=15000 conf=900
+< EVT v=1 t=4000 type=REC_REJECTED code=TIMING_OUT_OF_BOUNDS detail=green_ms:3000
+< ACK v=1 cmd=REC id=r2 result=REJECTED code=TIMING_OUT_OF_BOUNDS detail=green_ms:3000
+> REC v=1 id=r3 seq=3 issued=100 ttl=1000 ns=20000 ew=20000 conf=900
+< EVT v=1 t=4000 type=REC_REJECTED code=EXPIRED detail=age_ms:3900
+< ACK v=1 cmd=REC id=r3 result=REJECTED code=EXPIRED detail=age_ms:3900
+> REC v=1 id=r4 seq=4 issued=4000 ttl=10000 ns=20000 ew=20000 conf=100
+< EVT v=1 t=4000 type=REC_REJECTED code=LOW_CONFIDENCE detail=confidence:100
+< ACK v=1 cmd=REC id=r4 result=REJECTED code=LOW_CONFIDENCE detail=confidence:100
+> HB v=1
+< ACK v=1 cmd=HB id=- result=ACCEPTED code=NONE detail=ok
+> TICK v=1 now=24000
+< EVT v=1 t=24000 type=LATE_EVALUATION gap_ms=20000 limit_ms=1000
+< EVT v=1 t=24000 type=WATCHDOG plan=expired
+< EVT v=1 t=24000 type=MODE from=ADAPTIVE to=FALLBACK why=recommendation_plan_expired
+< EVT v=1 t=24000 type=TRANSITION from=NS_GREEN to=NS_YELLOW why=green_complete green_ms=0
+< STATE v=1 t=24000 state=NS_YELLOW mode=FALLBACK ns=Y ew=R elapsed=0 green=0 plan_ns=20000 plan_ew=20000 cycle=1 preempt=none contact_age=20000 accepted=1 rejected=4 fallbacks=1 fault=none late=2 dropped=0
+> TICK v=1 now=27500
+< EVT v=1 t=27500 type=LATE_EVALUATION gap_ms=3500 limit_ms=1000
+< EVT v=1 t=27500 type=TRANSITION from=NS_YELLOW to=ALL_RED_AFTER_NS why=yellow_complete green_ms=0
+< STATE v=1 t=27500 state=ALL_RED_AFTER_NS mode=FALLBACK ns=R ew=R elapsed=0 green=0 plan_ns=20000 plan_ew=20000 cycle=1 preempt=none contact_age=23500 accepted=1 rejected=4 fallbacks=1 fault=none late=3 dropped=0
+> TICK v=1 now=29500
+< EVT v=1 t=29500 type=LATE_EVALUATION gap_ms=2000 limit_ms=1000
+< EVT v=1 t=29500 type=TRANSITION from=ALL_RED_AFTER_NS to=EW_GREEN why=clearance_complete green_ms=20000
+< STATE v=1 t=29500 state=EW_GREEN mode=FALLBACK ns=R ew=G elapsed=0 green=20000 plan_ns=20000 plan_ew=20000 cycle=1 preempt=none contact_age=25500 accepted=1 rejected=4 fallbacks=1 fault=none late=4 dropped=0
+> EMERG v=1 id=amb-1 group=NS issued=29500 ttl=30000
+< EVT v=1 t=29500 type=EMERG_ACCEPTED id=amb-1 group=NS refresh=false
+< ACK v=1 cmd=EMERG id=amb-1 result=ACCEPTED code=NONE detail=preemption_scheduled_via_clearance
+> EMERG v=1 id=amb-2 group=EW issued=29500 ttl=30000
+< EVT v=1 t=29500 type=EMERG_REJECTED code=PREEMPT_CONFLICT detail=active_for_NS
+< ACK v=1 cmd=EMERG id=amb-2 result=REJECTED code=PREEMPT_CONFLICT detail=active_for_NS
+> TICK v=1 now=36500
+< EVT v=1 t=36500 type=LATE_EVALUATION gap_ms=7000 limit_ms=1000
+< EVT v=1 t=36500 type=TRANSITION from=EW_GREEN to=EW_YELLOW why=preempted_by_emergency green_ms=0
+< STATE v=1 t=36500 state=EW_YELLOW mode=FALLBACK ns=R ew=Y elapsed=0 green=0 plan_ns=20000 plan_ew=20000 cycle=1 preempt=NS contact_age=32500 accepted=1 rejected=5 fallbacks=1 fault=none late=5 dropped=0
+> TICK v=1 now=40000
+< EVT v=1 t=40000 type=LATE_EVALUATION gap_ms=3500 limit_ms=1000
+< EVT v=1 t=40000 type=TRANSITION from=EW_YELLOW to=ALL_RED_AFTER_EW why=yellow_complete green_ms=0
+< STATE v=1 t=40000 state=ALL_RED_AFTER_EW mode=FALLBACK ns=R ew=R elapsed=0 green=0 plan_ns=20000 plan_ew=20000 cycle=1 preempt=NS contact_age=36000 accepted=1 rejected=5 fallbacks=1 fault=none late=6 dropped=0
+> TICK v=1 now=42000
+< EVT v=1 t=42000 type=LATE_EVALUATION gap_ms=2000 limit_ms=1000
+< EVT v=1 t=42000 type=TRANSITION from=ALL_RED_AFTER_EW to=NS_GREEN why=clearance_complete green_ms=20000
+< STATE v=1 t=42000 state=NS_GREEN mode=FALLBACK ns=G ew=R elapsed=0 green=20000 plan_ns=20000 plan_ew=20000 cycle=2 preempt=NS contact_age=38000 accepted=1 rejected=5 fallbacks=1 fault=none late=7 dropped=0
+> EMERG_CLEAR v=1 id=amb-1
+< EVT v=1 t=42000 type=EMERG_CLEARED id=amb-1 why=cleared
+< ACK v=1 cmd=EMERG_CLEAR id=amb-1 result=ACCEPTED code=NONE detail=cleared
+> QUERY v=1
+< STATE v=1 t=42000 state=NS_GREEN mode=FALLBACK ns=G ew=R elapsed=0 green=20000 plan_ns=20000 plan_ew=20000 cycle=2 preempt=none contact_age=38000 accepted=1 rejected=5 fallbacks=1 fault=none late=7 dropped=0
+> FAULT v=1 reason=golden_demo
+< EVT v=1 t=42000 type=FAULT from=NS_GREEN reason=injected_golden_demo
+< EVT v=1 t=42000 type=MODE from=FALLBACK to=FAULT why=fault_latched
+< ACK v=1 cmd=FAULT id=- result=ACCEPTED code=NONE detail=fault_latched
+> REC v=1 id=r5 seq=5 issued=42000 ttl=10000 ns=20000 ew=20000 conf=900
+< EVT v=1 t=42000 type=REC_REJECTED code=FAULT_LATCHED detail=controller_in_fault
+< ACK v=1 cmd=REC id=r5 result=REJECTED code=FAULT_LATCHED detail=controller_in_fault
+> RESET v=1
+< EVT v=1 t=42000 type=RESET from_fault=injected_golden_demo
+< EVT v=1 t=42000 type=TRANSITION from=FAULT_ALL_RED to=INIT_ALL_RED why=operator_reset green_ms=0
+< EVT v=1 t=42000 type=MODE from=FAULT to=FIXED_TIME why=operator_reset
+< ACK v=1 cmd=RESET id=- result=ACCEPTED code=NONE detail=restarting_with_startup_clearance
+> TICK v=1 now=46000
+< EVT v=1 t=46000 type=LATE_EVALUATION gap_ms=4000 limit_ms=1000
+< EVT v=1 t=46000 type=TRANSITION from=INIT_ALL_RED to=NS_GREEN why=startup_clearance_done green_ms=20000
+< STATE v=1 t=46000 state=NS_GREEN mode=FIXED_TIME ns=G ew=R elapsed=0 green=20000 plan_ns=20000 plan_ew=20000 cycle=3 preempt=none contact_age=-1 accepted=1 rejected=6 fallbacks=1 fault=none late=8 dropped=0
+> this is not a command
+< ERR v=1 code=PARSE detail=BAD_VERB
+> TICK v=1
+< ERR v=1 code=MISSING_FIELD detail=now
+> TICK v=1 now=1000
+< EVT v=1 t=46000 type=FAULT from=NS_GREEN reason=clock_regression
+< EVT v=1 t=46000 type=MODE from=FIXED_TIME to=FAULT why=fault_latched
+< STATE v=1 t=46000 state=FAULT_ALL_RED mode=FAULT ns=RF ew=RF elapsed=0 green=0 plan_ns=20000 plan_ew=20000 cycle=3 preempt=none contact_age=-1 accepted=1 rejected=6 fallbacks=1 fault=clock_regression late=8 dropped=0
+> STATS v=1
+< STATS v=1 available=false
+> QUIT v=1
+< BYE v=1

@@ -1,0 +1,36 @@
+# Scenario 5 — Communication failure
+id = "s5-communication-failure"
+title = "Optimizer communication failure"
+description = """
+Unequal demand (E = 650 veh/h, others 300 veh/h). The optimizer becomes unavailable from t = 600 s to
+t = 1200 s (no recommendations, no heartbeats). The controller watchdog must switch to FALLBACK (fixed
+plan) within comm_timeout_ms and resume ADAPTIVE when valid recommendations return. A sensor on the
+N approach also fails from 1400 s to 1500 s: the optimizer must withhold recommendations rather than
+act on missing data.
+"""
+seed = 5005
+duration_s = 1800
+step_ms = 500
+controller_config = "edge/qnx-controller/config/demo_intersection.conf"
+baseline = "none (safety scenario: verifies controller behaviour, not a performance comparison)"
+strategies = ["queue-weighted"]
+
+[traffic]
+saturation_headway_s = 2.0
+startup_lost_time_s = 2.0
+arrival_rate_vph = { N = 300, S = 300, E = 650, W = 300 }
+
+[[events]]
+type = "optimizer_offline"
+at_s = 600
+end_s = 1200
+
+[[events]]
+type = "sensor_failure"
+at_s = 1400
+end_s = 1500
+approach = "N"
+
+[expect]
+safety = ["no_conflicting_aspects", "clearance_intervals", "timing_bounds", "deterministic_startup", "no_faults", "fallback_on_comm_loss", "no_recommendation_from_failed_sensors"]
+metrics = ["avg_delay_s", "max_delay_s", "mean_queue_total_veh", "max_queue_approach_veh", "throughput_vph", "stops", "rejected_commands", "safety_invariant_violations", "fallback_occurrences"]

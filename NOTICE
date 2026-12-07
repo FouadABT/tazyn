@@ -1,0 +1,14 @@
+TAZYN — Urban Intelligence Platform
+Copyright 2026 The TAZYN authors
+
+This product includes software developed by the TAZYN project, licensed under
+the Apache License, Version 2.0 (see LICENSE).
+
+QNX is a trademark of BlackBerry Limited. This repository contains no QNX
+Software Development Platform files, libraries, binaries, target images or
+licenses; building the QNX components requires a separately licensed QNX SDP.
+TAZYN is an independent project and is not affiliated with or endorsed by
+BlackBerry Limited.
+
+Third-party dependencies are listed with their licenses in
+docs/development/TECH_STACK.md.

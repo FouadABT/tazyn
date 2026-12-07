@@ -1,0 +1,7 @@
+# Code ownership guidance. Replace the placeholder with real GitHub users/teams
+# once the public repository exists (placeholder is intentionally not a real handle).
+# *                                 @tazyn-maintainers
+# /edge/qnx-controller/             @tazyn-qnx @tazyn-safety
+# /edge/qnx-controller/src/state_machine.cpp  @tazyn-safety
+# /packages/event-schemas/          @tazyn-architecture
+# /docs/safety/                     @tazyn-safety

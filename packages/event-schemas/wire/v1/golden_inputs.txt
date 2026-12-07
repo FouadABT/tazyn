@@ -1,0 +1,27 @@
+TICK v=1 now=0
+TICK v=1 now=4000
+REC v=1 id=r1 seq=1 issued=4000 ttl=10000 ns=25000 ew=15000 conf=900 reason=queue_weighted
+REC v=1 id=r1 seq=1 issued=4000 ttl=10000 ns=25000 ew=15000 conf=900
+REC v=1 id=r2 seq=2 issued=4000 ttl=10000 ns=3000 ew=15000 conf=900
+REC v=1 id=r3 seq=3 issued=100 ttl=1000 ns=20000 ew=20000 conf=900
+REC v=1 id=r4 seq=4 issued=4000 ttl=10000 ns=20000 ew=20000 conf=100
+HB v=1
+TICK v=1 now=24000
+TICK v=1 now=27500
+TICK v=1 now=29500
+EMERG v=1 id=amb-1 group=NS issued=29500 ttl=30000
+EMERG v=1 id=amb-2 group=EW issued=29500 ttl=30000
+TICK v=1 now=36500
+TICK v=1 now=40000
+TICK v=1 now=42000
+EMERG_CLEAR v=1 id=amb-1
+QUERY v=1
+FAULT v=1 reason=golden_demo
+REC v=1 id=r5 seq=5 issued=42000 ttl=10000 ns=20000 ew=20000 conf=900
+RESET v=1
+TICK v=1 now=46000
+this is not a command
+TICK v=1
+TICK v=1 now=1000
+STATS v=1
+QUIT v=1

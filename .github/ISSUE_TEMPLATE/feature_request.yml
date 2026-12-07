@@ -1,0 +1,18 @@
+name: Feature request
+description: Propose a capability for TAZYN Flow / Edge / Command / Core
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes: { label: Problem / user need }
+    validations: { required: true }
+  - type: textarea
+    id: proposal
+    attributes: { label: Proposed solution }
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety boundary
+      options:
+        - label: This feature does not let any component other than the controller decide signal aspects.
+          required: true

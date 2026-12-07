@@ -1,0 +1,75 @@
+# ---- build outputs -------------------------------------------------------
+build/
+dist/
+out/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.exe
+*.pdb
+*.ilk
+compile_commands.json
+
+# ---- runtime data, logs, local evidence -----------------------------------
+artifacts/
+logs/
+*.log
+
+# ---- Python ------------------------------------------------------------------
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# ---- Node / frontend -----------------------------------------------------------
+node_modules/
+apps/**/dist/
+*.tsbuildinfo
+.vite/
+
+# ---- secrets & local configuration (never commit) ------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+.claude/settings.local.json
+CLAUDE.local.md
+
+# ---- QNX: SDK, licenses, target images are proprietary — never commit -----
+qnx800/
+*.qlic
+*.ifs
+*.qcow2
+*.img
+*.vmdk
+.qnx/
+images/qemu/
+
+# ---- large datasets / simulation outputs ---------------------------------------
+simulations/**/*.csv.gz
+simulations/**/*.parquet
+simulations/**/out/
+*.sumocfg.out
+
+# ---- editors / OS -------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Reviewed, redacted QNX evidence is committed deliberately
+!docs/qnx/evidence/
+!docs/qnx/evidence/**

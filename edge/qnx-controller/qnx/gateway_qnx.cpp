@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: Apache-2.0
+// TAZYN Edge — QNX network gateway (tazyn-gateway).
+//
+// Accepts ONE TCP client at a time, reads wire-protocol v1 lines and forwards
+// each one to tazyn-controller with MsgSend(). It holds no control logic and
+// no controller state; all validation happens in the controller.
+//
+// SECURITY: there is no authentication or encryption yet (see
+// docs/safety/THREAT_MODEL.md, T-01). Bind only to an isolated lab network.
+// Never expose this port to a public or municipal network.
+//
+// STATUS: written against the QNX SDP 8.0 documentation; NOT yet compiled
+// with qcc or run on a QNX target. See docs/qnx/QNX_VALIDATION.md.
+#include <arpa/inet.h>
+#include <errno.h>
+#include <netinet/in.h>
+#include <sys/dispatch.h>
+#include <sys/neutrino.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+
+#include "qnx_ipc.hpp"
+
+namespace {
+
+bool send_all(int fd, const char* p, std::size_t n) {
+  while (n > 0) {
+    ssize_t w = ::send(fd, p, n, 0);
+    if (w < 0) {
+      if (errno == EINTR) continue;
+      return false;
+    }
+    p += w;
+    n -= static_cast<std::size_t>(w);
+  }
+  return true;
+}
+
+// Returns false if the controller cannot be reached (caller reports and retries).
+bool forward(int& coid, const std::string& line, std::string& out) {
+  if (coid < 0) {
+    coid = name_open(tazyn::qnx::kServiceName, 0);
+    if (coid < 0) return false;
+  }
+  tazyn::qnx::LineRequest req{};
+  req.type = tazyn::qnx::kMsgTypeLine;
+  req.subtype = tazyn::qnx::kMsgSubtypeV1;
+  req.length = static_cast<std::uint32_t>(line.size());
+  std::memcpy(req.line, line.data(), line.size());
+  static char reply[tazyn::qnx::kMaxReplyBytes];
+  long n = MsgSend(coid, &req, sizeof req, reply, sizeof reply);
+  if (n < 0) {
+    name_close(coid);
+    coid = -1;
+    return false;
+  }
+  out.assign(reply, static_cast<std::size_t>(std::min<long>(n, static_cast<long>(sizeof reply))));
+  return true;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  const char* bind_addr = "127.0.0.1";
+  int port = 7300;
+  for (int i = 1; i < argc; ++i) {
+    std::string a = argv[i];
+    if (a == "--bind" && i + 1 < argc) bind_addr = argv[++i];
+    else if (a == "--port" && i + 1 < argc) port = std::atoi(argv[++i]);
+    else {
+      std::fprintf(stderr, "usage: tazyn-gateway [--bind ADDR] [--port N]\n");
+      return 2;
+    }
+  }
+
+  int srv = ::socket(AF_INET, SOCK_STREAM, 0);
+  if (srv < 0) { std::perror("socket"); return 3; }
+  int one = 1;
+  ::setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+  sockaddr_in addr{};
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons(static_cast<std::uint16_t>(port));
+  if (::inet_pton(AF_INET, bind_addr, &addr.sin_addr) != 1) { std::fprintf(stderr, "ERROR bad --bind\n"); return 2; }
+  if (::bind(srv, reinterpret_cast<sockaddr*>(&addr), sizeof addr) < 0) { std::perror("bind"); return 3; }
+  if (::listen(srv, 1) < 0) { std::perror("listen"); return 3; }
+  std::printf("INFO tazyn-gateway listening on %s:%d (NO AUTH — lab network only)\n", bind_addr, port);
+  std::fflush(stdout);
+
+  int coid = -1;
+  for (;;) {
+    int cli = ::accept(srv, nullptr, nullptr);
+    if (cli < 0) {
+      if (errno == EINTR) continue;
+      std::perror("accept");
+      break;
+    }
+    const char* hello = "HELLO v=1 impl=tazyn-gateway platform=qnx clock=realtime transport=tcp\n";
+    send_all(cli, hello, std::strlen(hello));
+    std::string buf;
+    char chunk[1024];
+    bool open = true;
+    while (open) {
+      ssize_t r = ::recv(cli, chunk, sizeof chunk, 0);
+      if (r <= 0) break;
+      buf.append(chunk, static_cast<std::size_t>(r));
+      std::size_t nl;
+      while ((nl = buf.find('\n')) != std::string::npos) {
+        std::string line = buf.substr(0, nl);
+        buf.erase(0, nl + 1);
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        std::string out;
+        // Validate with the same strict v1 parser the controller uses. The verb
+        // check must happen on the PARSED line: the parser skips leading spaces,
+        // so a prefix test on the raw text could be bypassed (" QUIT v=1").
+        tazyn::controller::wire::Line parsed;
+        std::string perr;
+        if (!tazyn::controller::wire::parse(line, parsed, perr)) {
+          out = "ERR v=1 code=PARSE detail=" + perr + "\n";
+        } else if (parsed.verb == "QUIT") {
+          // QUIT ends this TCP session only. It is never forwarded: a network
+          // client must not be able to stop the controller process.
+          const char* bye = "BYE v=1\n";
+          send_all(cli, bye, std::strlen(bye));
+          open = false;
+          break;
+        } else if (!forward(coid, line, out)) {
+          out = "ERR v=1 code=CONTROLLER_UNREACHABLE detail=-\n";
+        }
+        if (!send_all(cli, out.data(), out.size())) { open = false; break; }
+      }
+      if (buf.size() > tazyn::controller::wire::kMaxLineBytes * 2) {  // no newline in sight: drop client
+        const char* e = "ERR v=1 code=PARSE detail=LINE_TOO_LONG\n";
+        send_all(cli, e, std::strlen(e));
+        break;
+      }
+    }
+    ::close(cli);
+  }
+  if (coid >= 0) name_close(coid);
+  ::close(srv);
+  return 0;
+}

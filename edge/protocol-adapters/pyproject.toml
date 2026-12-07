@@ -1,0 +1,14 @@
+[project]
+name = "tazyn-wire"
+version = "0.1.0"
+description = "TAZYN controller wire protocol v1 codec and transports"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = []
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tazyn_wire"]

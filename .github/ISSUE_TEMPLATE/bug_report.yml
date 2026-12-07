@@ -1,0 +1,30 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options: [controller core, QNX front-end, wire protocol, simulator, optimizer, orchestrator, API, dashboard, tooling, docs]
+    validations: { required: true }
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where did it happen?
+      options: [host build (Linux), host build (Windows), host build (macOS), QNX 8.0 QEMU target, QNX 8.0 hardware target, CI]
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce (scenario id + seed if applicable)
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: Expected vs actual behaviour }
+    validations: { required: true }
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment and logs
+      description: Output of `python tools/tazyn.py doctor`, commit hash, relevant logs (redact secrets).

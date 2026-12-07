@@ -1,0 +1,45 @@
+# Scenario 4 — Emergency priority
+id = "s4-emergency-priority"
+title = "Emergency vehicle priority request"
+description = """
+Moderate balanced demand (350 veh/h per approach). Three simulated emergency priority requests arrive
+through the controller's EMERG interface (never by forcing aspects): EW at 300 s, NS at 903 s and EW at 1511 s
+(odd offsets so requests land at different points of the cycle); each is cleared after 25 s.
+The controller must reach the requested green only through yellow + all-red clearance and minimum green.
+"""
+seed = 4004
+duration_s = 1800
+step_ms = 500
+controller_config = "edge/qnx-controller/config/demo_intersection.conf"
+baseline = "fixed-time"
+strategies = ["fixed-time", "queue-weighted"]
+
+[traffic]
+saturation_headway_s = 2.0
+startup_lost_time_s = 2.0
+arrival_rate_vph = { N = 350, S = 350, E = 350, W = 350 }
+
+[[events]]
+type = "emergency"
+at_s = 300
+group = "EW"
+ttl_s = 60
+clear_after_s = 25
+
+[[events]]
+type = "emergency"
+at_s = 903
+group = "NS"
+ttl_s = 60
+clear_after_s = 25
+
+[[events]]
+type = "emergency"
+at_s = 1511
+group = "EW"
+ttl_s = 60
+clear_after_s = 25
+
+[expect]
+safety = ["no_conflicting_aspects", "clearance_intervals", "timing_bounds", "deterministic_startup", "no_faults", "emergency_served"]
+metrics = ["avg_delay_s", "max_delay_s", "mean_queue_total_veh", "max_queue_approach_veh", "throughput_vph", "stops", "rejected_commands", "safety_invariant_violations", "fallback_occurrences"]

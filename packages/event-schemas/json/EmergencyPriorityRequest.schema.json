@@ -1,0 +1,67 @@
+{
+  "$defs": {
+    "SignalGroupId": {
+      "enum": [
+        "NS",
+        "EW"
+      ],
+      "title": "SignalGroupId",
+      "type": "string"
+    }
+  },
+  "$id": "https://tazyn.invalid/schemas/v1/EmergencyPriorityRequest.schema.json",
+  "additionalProperties": false,
+  "properties": {
+    "group": {
+      "$ref": "#/$defs/SignalGroupId"
+    },
+    "id": {
+      "pattern": "^[A-Za-z0-9._:-]{1,64}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "issued_ms": {
+      "title": "Issued Ms",
+      "type": "integer"
+    },
+    "requested_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Requested At"
+    },
+    "requester": {
+      "default": "simulation",
+      "description": "Authenticated principal in production",
+      "title": "Requester",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "ttl_ms": {
+      "exclusiveMinimum": 0,
+      "title": "Ttl Ms",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "group",
+    "issued_ms",
+    "ttl_ms"
+  ],
+  "title": "EmergencyPriorityRequest",
+  "type": "object"
+}

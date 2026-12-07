@@ -1,0 +1,41 @@
+{
+  "$id": "https://tazyn.invalid/schemas/v1/Municipality.schema.json",
+  "additionalProperties": false,
+  "properties": {
+    "country_code": {
+      "pattern": "^[A-Z]{2}$",
+      "title": "Country Code",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "timezone": {
+      "description": "IANA timezone used for presentation only, e.g. 'Africa/Casablanca'",
+      "title": "Timezone",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "country_code",
+    "timezone"
+  ],
+  "title": "Municipality",
+  "type": "object"
+}

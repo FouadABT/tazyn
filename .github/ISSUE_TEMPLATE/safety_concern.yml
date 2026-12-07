@@ -1,0 +1,17 @@
+name: Safety concern (non-exploitable)
+description: A hazard, missing invariant check or unclear fallback behaviour. Exploitable issues go to a private advisory.
+labels: [safety]
+body:
+  - type: textarea
+    id: hazard
+    attributes:
+      label: Hazard
+      description: Which invariant (INV-1..INV-10) or hazard-register entry is affected?
+    validations: { required: true }
+  - type: textarea
+    id: scenario
+    attributes: { label: Triggering scenario / command sequence }
+    validations: { required: true }
+  - type: textarea
+    id: evidence
+    attributes: { label: Evidence (test, trace, log) }

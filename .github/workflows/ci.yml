@@ -1,0 +1,111 @@
+# TAZYN CI — everything that GitHub-hosted runners can genuinely run.
+# QNX builds are NOT here: hosted runners do not contain the QNX SDP (see qnx-build.yml).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    name: Repository hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No proprietary / secret / binary files tracked
+        run: |
+          set -e
+          bad=$(git ls-files | grep -Ei '(^|/)qnx800/|\.qlic$|\.ifs$|\.qcow2$|(^|/)\.env$|\.pem$|\.key$|\.(exe|dll|so|a|lib|obj|o)$' || true)
+          if [ -n "$bad" ]; then echo "::error::forbidden files tracked:"; echo "$bad"; exit 1; fi
+      - name: No file larger than 2 MB
+        run: |
+          big=$(git ls-files -z | xargs -0 du -k 2>/dev/null | awk '$1 > 2048 {print $2}')
+          if [ -n "$big" ]; then echo "::error::large files: $big"; exit 1; fi
+      - name: LICENSE present
+        run: test -s LICENSE
+
+  cpp:
+    name: Controller (host build + tests) — ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-gcc, os: ubuntu-latest, cxx: g++ }
+          - { name: linux-clang, os: ubuntu-latest, cxx: clang++ }
+          - { name: windows-msvc, os: windows-latest, cxx: "" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ninja (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Configure (Linux)
+        if: runner.os == 'Linux'
+        run: cmake -S edge/qnx-controller -B build/host -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+      - name: Configure (Windows)
+        if: runner.os == 'Windows'
+        run: cmake -S edge/qnx-controller -B build/host
+      - name: Build
+        run: cmake --build build/host --config Release
+      - name: Test (host — not a QNX result)
+        run: ctest --test-dir build/host -C Release --output-on-failure
+
+  qnx-preflight:
+    name: QNX front-end preflight (stub headers — NOT a QNX build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh edge/qnx-tests/preflight/syntax_check.sh
+
+  python:
+    name: Python (lint + tests incl. scenario integration)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install uv
+        run: python -m pip install --upgrade "uv>=0.9"
+      - name: Sync workspace
+        run: uv sync --all-packages --frozen
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: JSON Schemas up to date
+        run: uv run python -m tazyn_contracts.schemas --check
+      - name: Build host controller (needed by integration tests)
+        run: |
+          uv run cmake -S edge/qnx-controller -B build/host -G Ninja -DCMAKE_BUILD_TYPE=Release -DTAZYN_BUILD_TESTS=OFF
+          uv run cmake --build build/host
+      - name: Tests
+        run: uv run pytest -ra
+
+  frontend:
+    name: Dashboard (types, lint, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/command-center
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/command-center/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

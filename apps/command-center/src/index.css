@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  }
+  :focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .ctl {
+    @apply rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm text-slate-100;
+  }
+  .btn {
+    @apply rounded border border-slate-700 bg-slate-800 px-3 py-1 text-sm text-slate-100 hover:bg-slate-700 disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply rounded border border-sky-600 bg-sky-700 px-3 py-1 text-sm font-medium text-white hover:bg-sky-600 disabled:opacity-50;
+  }
+  .btn-danger {
+    @apply rounded border border-red-700 bg-red-900 px-3 py-1 text-sm text-red-50 hover:bg-red-800 disabled:opacity-50;
+  }
+  .tab {
+    @apply border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-slate-400 hover:text-slate-200 data-[state=active]:border-sky-400 data-[state=active]:text-slate-100;
+  }
+}
+
+/* Departing vehicles cross the intersection box (purely visual; 1.2 s). */
+.depart {
+  animation-duration: 1.2s;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+.depart-N { animation-name: dN; }
+.depart-S { animation-name: dS; }
+.depart-E { animation-name: dE; }
+.depart-W { animation-name: dW; }
+@keyframes dN { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(0, 360px); opacity: 0; } }
+@keyframes dS { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(0, -360px); opacity: 0; } }
+@keyframes dE { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(-360px, 0); opacity: 0; } }
+@keyframes dW { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(360px, 0); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .depart, .animate-pulse { animation: none !important; }
+  .depart { opacity: 0; }
+}

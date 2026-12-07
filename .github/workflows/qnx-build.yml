@@ -1,0 +1,43 @@
+# QNX 8.0 build + on-target tests. MANUAL ONLY, on a SELF-HOSTED runner that the
+# maintainers have provisioned with a licensed QNX SDP 8.0 (label: qnx).
+# GitHub-hosted runners do not contain the QNX SDP; this workflow must never be
+# pointed at them, and a missing SDK is reported as BLOCKED, not as success.
+name: qnx-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_ip:
+        description: "QNX target IP for on-target tests (leave empty to build only)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  qnx:
+    runs-on: [self-hosted, linux, x64, qnx]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Source QNX SDP and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${QNX_SDP_ENV:-}" ] || [ ! -f "$QNX_SDP_ENV" ]; then
+            echo "::error::BLOCKED - set QNX_SDP_ENV on the runner to the path of qnxsdp-env.sh"; exit 3
+          fi
+          source "$QNX_SDP_ENV"
+          python3 -m pip install --user "uv>=0.9"
+          uv sync --all-packages --frozen
+          python3 tools/tazyn.py qnx-build | tee qnx-build.log
+          file build/qnx-x86_64/tazyn-controller | tee -a qnx-build.log
+      - name: On-target tests
+        if: ${{ inputs.target_ip != '' }}
+        shell: bash
+        run: sh edge/qnx-tests/deploy_and_test.sh "${{ inputs.target_ip }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qnx-evidence
+          path: |
+            qnx-build.log
+            artifacts/evidence/

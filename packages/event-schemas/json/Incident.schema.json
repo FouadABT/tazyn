@@ -1,0 +1,89 @@
+{
+  "$defs": {
+    "DataSource": {
+      "description": "Where a piece of information came from. Displayed on every UI view.",
+      "enum": [
+        "simulation",
+        "host-controller",
+        "qnx-controller",
+        "replay",
+        "field"
+      ],
+      "title": "DataSource",
+      "type": "string"
+    },
+    "Severity": {
+      "enum": [
+        "info",
+        "warning",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "$id": "https://tazyn.invalid/schemas/v1/Incident.schema.json",
+  "additionalProperties": false,
+  "properties": {
+    "closed_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Closed At"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "opened_at": {
+      "format": "date-time",
+      "title": "Opened At",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "severity": {
+      "$ref": "#/$defs/Severity"
+    },
+    "source": {
+      "$ref": "#/$defs/DataSource"
+    },
+    "summary": {
+      "title": "Summary",
+      "type": "string"
+    },
+    "zone_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Zone Id"
+    }
+  },
+  "required": [
+    "id",
+    "opened_at",
+    "severity",
+    "summary",
+    "source"
+  ],
+  "title": "Incident",
+  "type": "object"
+}

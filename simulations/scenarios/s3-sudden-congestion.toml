@@ -1,0 +1,47 @@
+# Scenario 3 — Sudden congestion
+id = "s3-sudden-congestion"
+title = "Sudden congestion on the east-west corridor"
+description = """
+Demand starts balanced at 300 veh/h per approach. At t = 600 s the E and W approaches jump to
+700 veh/h (e.g. a diverted corridor), and return to 300 veh/h at t = 1500 s.
+Arrival assumption: Bernoulli per step; rate changes take effect instantly at the event time.
+"""
+seed = 3003
+duration_s = 2100
+step_ms = 500
+controller_config = "edge/qnx-controller/config/demo_intersection.conf"
+baseline = "fixed-time"
+strategies = ["fixed-time", "queue-weighted"]
+
+[traffic]
+saturation_headway_s = 2.0
+startup_lost_time_s = 2.0
+arrival_rate_vph = { N = 300, S = 300, E = 300, W = 300 }
+
+[[events]]
+type = "demand_change"
+at_s = 600
+approach = "E"
+rate_vph = 700
+
+[[events]]
+type = "demand_change"
+at_s = 600
+approach = "W"
+rate_vph = 700
+
+[[events]]
+type = "demand_change"
+at_s = 1500
+approach = "E"
+rate_vph = 300
+
+[[events]]
+type = "demand_change"
+at_s = 1500
+approach = "W"
+rate_vph = 300
+
+[expect]
+safety = ["no_conflicting_aspects", "clearance_intervals", "timing_bounds", "deterministic_startup", "no_faults"]
+metrics = ["avg_delay_s", "max_delay_s", "mean_queue_total_veh", "max_queue_approach_veh", "throughput_vph", "stops", "rejected_commands", "safety_invariant_violations", "fallback_occurrences"]

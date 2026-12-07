@@ -1,0 +1,75 @@
+{
+  "$defs": {
+    "SignalGroupId": {
+      "enum": [
+        "NS",
+        "EW"
+      ],
+      "title": "SignalGroupId",
+      "type": "string"
+    }
+  },
+  "$id": "https://tazyn.invalid/schemas/v1/TimingPlan.schema.json",
+  "additionalProperties": false,
+  "description": "Illustrative controller timing bounds; mirrors demo_intersection.conf.",
+  "properties": {
+    "all_red_ms": {
+      "maximum": 6000,
+      "minimum": 1000,
+      "title": "All Red Ms",
+      "type": "integer"
+    },
+    "fixed_green_ms": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/SignalGroupId"
+      },
+      "title": "Fixed Green Ms",
+      "type": "object"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "illustrative": {
+      "default": true,
+      "description": "True: demo values, not engineered timings",
+      "title": "Illustrative",
+      "type": "boolean"
+    },
+    "max_green_ms": {
+      "title": "Max Green Ms",
+      "type": "integer"
+    },
+    "min_green_ms": {
+      "minimum": 5000,
+      "title": "Min Green Ms",
+      "type": "integer"
+    },
+    "schema_version": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "yellow_ms": {
+      "maximum": 6000,
+      "minimum": 3000,
+      "title": "Yellow Ms",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "min_green_ms",
+    "max_green_ms",
+    "yellow_ms",
+    "all_red_ms",
+    "fixed_green_ms"
+  ],
+  "title": "TimingPlan",
+  "type": "object"
+}

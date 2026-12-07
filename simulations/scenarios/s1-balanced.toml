@@ -1,0 +1,23 @@
+# Scenario 1 — Balanced traffic
+id = "s1-balanced"
+title = "Balanced traffic"
+description = """
+All four approaches receive similar, moderate demand (400 veh/h each, single lane).
+Arrival assumption: independent Bernoulli arrivals per 0.5 s step (≈ Poisson), constant rate.
+Purpose: show that adaptive control does not degrade an already balanced situation.
+"""
+seed = 1001
+duration_s = 1800
+step_ms = 500
+controller_config = "edge/qnx-controller/config/demo_intersection.conf"
+baseline = "fixed-time"
+strategies = ["fixed-time", "queue-weighted"]
+
+[traffic]
+saturation_headway_s = 2.0
+startup_lost_time_s = 2.0
+arrival_rate_vph = { N = 400, S = 400, E = 400, W = 400 }
+
+[expect]
+safety = ["no_conflicting_aspects", "clearance_intervals", "timing_bounds", "deterministic_startup", "no_faults"]
+metrics = ["avg_delay_s", "max_delay_s", "mean_queue_total_veh", "max_queue_approach_veh", "throughput_vph", "stops", "rejected_commands", "safety_invariant_violations", "fallback_occurrences"]

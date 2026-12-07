@@ -1,0 +1,47 @@
+{
+  "$defs": {
+    "SignalGroupId": {
+      "enum": [
+        "NS",
+        "EW"
+      ],
+      "title": "SignalGroupId",
+      "type": "string"
+    }
+  },
+  "$id": "https://tazyn.invalid/schemas/v1/ConflictMatrix.schema.json",
+  "additionalProperties": false,
+  "description": "Pairs of signal groups that must never show green/yellow together.",
+  "properties": {
+    "conflicts": {
+      "items": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "$ref": "#/$defs/SignalGroupId"
+          },
+          {
+            "$ref": "#/$defs/SignalGroupId"
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Conflicts",
+      "type": "array",
+      "uniqueItems": true
+    },
+    "schema_version": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "conflicts"
+  ],
+  "title": "ConflictMatrix",
+  "type": "object"
+}

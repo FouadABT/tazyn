@@ -1,0 +1,117 @@
+{
+  "$defs": {
+    "Compass": {
+      "enum": [
+        "N",
+        "S",
+        "E",
+        "W"
+      ],
+      "title": "Compass",
+      "type": "string"
+    },
+    "Lane": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "index": {
+          "description": "0 = curbside",
+          "minimum": 0,
+          "title": "Index",
+          "type": "integer"
+        },
+        "movements": {
+          "items": {
+            "$ref": "#/$defs/Movement"
+          },
+          "title": "Movements",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "schema_version": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "index",
+        "movements"
+      ],
+      "title": "Lane",
+      "type": "object"
+    },
+    "Movement": {
+      "enum": [
+        "through",
+        "left",
+        "right"
+      ],
+      "title": "Movement",
+      "type": "string"
+    },
+    "SignalGroupId": {
+      "enum": [
+        "NS",
+        "EW"
+      ],
+      "title": "SignalGroupId",
+      "type": "string"
+    }
+  },
+  "$id": "https://tazyn.invalid/schemas/v1/Approach.schema.json",
+  "additionalProperties": false,
+  "properties": {
+    "heading_from": {
+      "$ref": "#/$defs/Compass"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "lanes": {
+      "items": {
+        "$ref": "#/$defs/Lane"
+      },
+      "minItems": 1,
+      "title": "Lanes",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "segment_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Segment Id"
+    },
+    "signal_group": {
+      "$ref": "#/$defs/SignalGroupId"
+    }
+  },
+  "required": [
+    "id",
+    "heading_from",
+    "lanes",
+    "signal_group"
+  ],
+  "title": "Approach",
+  "type": "object"
+}

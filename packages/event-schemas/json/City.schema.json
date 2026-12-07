@@ -1,0 +1,54 @@
+{
+  "$id": "https://tazyn.invalid/schemas/v1/City.schema.json",
+  "additionalProperties": false,
+  "properties": {
+    "centroid": {
+      "anyOf": [
+        {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Centroid"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "municipality_id": {
+      "title": "Municipality Id",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "municipality_id",
+    "name"
+  ],
+  "title": "City",
+  "type": "object"
+}

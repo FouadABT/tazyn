@@ -1,0 +1,24 @@
+# Scenario 2 — Unequal demand
+id = "s2-unequal-demand"
+title = "Unequal demand (heavy eastbound approach)"
+description = """
+The E approach carries 750 veh/h while N, S and W carry 250 veh/h.
+Arrival assumption: independent Bernoulli arrivals per 0.5 s step, constant rates.
+Fixed-time capacity for one approach is about 1800 * (20 s - 2 s) / 51 s ≈ 635 veh/h, so the fixed plan
+is expected to be oversaturated on E; the adaptive strategy may shift green time within controller bounds.
+"""
+seed = 2002
+duration_s = 1800
+step_ms = 500
+controller_config = "edge/qnx-controller/config/demo_intersection.conf"
+baseline = "fixed-time"
+strategies = ["fixed-time", "queue-weighted"]
+
+[traffic]
+saturation_headway_s = 2.0
+startup_lost_time_s = 2.0
+arrival_rate_vph = { N = 250, S = 250, E = 750, W = 250 }
+
+[expect]
+safety = ["no_conflicting_aspects", "clearance_intervals", "timing_bounds", "deterministic_startup", "no_faults"]
+metrics = ["avg_delay_s", "max_delay_s", "mean_queue_total_veh", "max_queue_approach_veh", "throughput_vph", "stops", "rejected_commands", "safety_invariant_violations", "fallback_occurrences"]

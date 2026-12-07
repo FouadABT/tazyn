@@ -1,0 +1,29 @@
+# Host-side TAZYN services (simulation + API + dashboard). No QNX components here.
+#   docker compose -f infrastructure/docker/compose.yaml up --build
+# Ports are published on loopback only: the MVP has no authentication.
+name: tazyn
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+      target: api
+    environment:
+      TAZYN_ALLOW_FAULT_INJECTION: "1"
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  dashboard:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+      target: dashboard
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5310:80"

@@ -1,0 +1,65 @@
+# Scenario 6 — Invalid AI recommendation
+id = "s6-invalid-recommendation"
+title = "Invalid optimizer recommendations"
+description = """
+While the queue-weighted optimizer runs normally, deliberately invalid recommendations are injected
+through the same interface an optimizer uses: green below minimum, green above maximum, an expired
+recommendation, a replayed sequence number, a future timestamp, low confidence, an oversized step and
+an unsupported protocol version. Every one must be rejected with the expected reason code while the
+signal keeps operating safely.
+"""
+seed = 6006
+duration_s = 900
+step_ms = 500
+controller_config = "edge/qnx-controller/config/demo_intersection.conf"
+baseline = "none (safety scenario: verifies controller behaviour, not a performance comparison)"
+strategies = ["queue-weighted"]
+
+[traffic]
+saturation_headway_s = 2.0
+startup_lost_time_s = 2.0
+arrival_rate_vph = { N = 400, S = 300, E = 450, W = 300 }
+
+[[events]]
+type = "invalid_recommendation"
+at_s = 120
+kind = "green_too_short"
+
+[[events]]
+type = "invalid_recommendation"
+at_s = 180
+kind = "green_too_long"
+
+[[events]]
+type = "invalid_recommendation"
+at_s = 240
+kind = "expired"
+
+[[events]]
+type = "invalid_recommendation"
+at_s = 300
+kind = "replay"
+
+[[events]]
+type = "invalid_recommendation"
+at_s = 360
+kind = "future_timestamp"
+
+[[events]]
+type = "invalid_recommendation"
+at_s = 420
+kind = "low_confidence"
+
+[[events]]
+type = "invalid_recommendation"
+at_s = 480
+kind = "step_too_large"
+
+[[events]]
+type = "invalid_recommendation"
+at_s = 540
+kind = "bad_version"
+
+[expect]
+safety = ["no_conflicting_aspects", "clearance_intervals", "timing_bounds", "deterministic_startup", "no_faults", "invalid_recommendations_rejected"]
+metrics = ["avg_delay_s", "max_delay_s", "mean_queue_total_veh", "max_queue_approach_veh", "throughput_vph", "stops", "rejected_commands", "safety_invariant_violations", "fallback_occurrences"]

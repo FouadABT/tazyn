@@ -1,0 +1,33 @@
+{
+  "$id": "https://tazyn.invalid/schemas/v1/Tenant.schema.json",
+  "additionalProperties": false,
+  "description": "Isolation boundary for data and access; usually one per municipality.",
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "municipality_id": {
+      "title": "Municipality Id",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "municipality_id",
+    "name"
+  ],
+  "title": "Tenant",
+  "type": "object"
+}
