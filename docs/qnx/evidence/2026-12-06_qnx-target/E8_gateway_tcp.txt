@@ -1,0 +1,22 @@
+# E8 — host -> QNX guest TCP via tazyn-gateway (2026-12-06, lab bridge virbr0; NO AUTH, isolated)
+# session 2 shows the controller still running after ' QUIT v=1' (leading space) ended session 1
+HELLO v=1 impl=tazyn-controller platform=qnx sysname=QNX release=8.0.0 version=2026/06/05-16:26:03EDT machine=x86pc
+INFO name_attach ok name=tazyn_controller chid=1
+INFO control_thread policy=SCHED_FIFO priority=30 period_ms=50
+INFO tazyn-gateway listening on 192.168.122.146:7300 (NO AUTH — lab network only)
+=== host -> guest TCP session 1 (nc)
+HELLO v=1 impl=tazyn-gateway platform=qnx clock=realtime transport=tcp
+EVT v=1 t=0 type=START state=INIT_ALL_RED mode=FIXED_TIME
+STATE v=1 t=3184 state=INIT_ALL_RED mode=FIXED_TIME ns=R ew=R elapsed=3184 green=0 plan_ns=20000 plan_ew=20000 cycle=0 preempt=none contact_age=-1 accepted=0 rejected=0 fallbacks=0 fault=none late=0 dropped=0
+BYE v=1
+=== session 2: controller must still be running after QUIT (QUIT is never forwarded)
+HELLO v=1 impl=tazyn-gateway platform=qnx clock=realtime transport=tcp
+EVT v=1 t=4002 type=TRANSITION from=INIT_ALL_RED to=NS_GREEN why=startup_clearance_done green_ms=20000
+STATE v=1 t=6196 state=NS_GREEN mode=FIXED_TIME ns=G ew=R elapsed=2194 green=20000 plan_ns=20000 plan_ew=20000 cycle=1 preempt=none contact_age=-1 accepted=0 rejected=0 fallbacks=0 fault=none late=0 dropped=0
+ACK v=1 cmd=HB id=- result=ACCEPTED code=NONE detail=ok
+ERR v=1 code=PARSE detail=MISSING_VERSION
+     pid tid name                         prio STATE          Blocked                     
+ 1093661   1 ./tazyn-controller            10r RECEIVE        1                           
+ 1093661   2 ./tazyn-controller            30f NANOSLEEP                                  
+     pid tid name                         prio STATE          Blocked                     
+ 1114142   1 ./tazyn-gateway               10r REPLY          81931                       

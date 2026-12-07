@@ -1,0 +1,24 @@
+# E2 — file(1) of the qcc-built binaries (2026-12-06T17:46:58Z)
+tazyn-controller:       ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=bd7743b9cadbcd683676cbc4ba85239a, with debug_info, not stripped
+tazyn-gateway:          ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=838f63232bc2285cd515bd86dfb891d5, with debug_info, not stripped
+tazyn-ctl:              ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=1b0d848c4b1d4ea5e8cb320c90435466, with debug_info, not stripped
+tazyn_controller_tests: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=63ef682ef3e2d23619d9526c82c83307, with debug_info, not stripped
+--- sha256
+0a7948e1210ff76c608082efd56f7590a96ccd8072147708f7459c1b7db93c67  tazyn-controller
+4bea88fedccfdc5233ba6c7be3a4151d8ae81b221c4359824bcd97126a6505ce  tazyn-gateway
+6043ffdf7858203176f38aac330959f4f1dd06b08c8b06aeb2ca6da0e718d527  tazyn-ctl
+2347bac8d8d49baaaa413b2e7a638afa60ff8cea5c305094fff8052cf674ecea  tazyn_controller_tests
+--- NEEDED / interpreter (ntox86_64-readelf)
+[tazyn-controller]
+      [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc++.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.3]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+[tazyn-gateway]
+      [Requesting program interpreter: /usr/lib/ldqnx-64.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libsocket.so.4]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc++.so.2]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.3]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]

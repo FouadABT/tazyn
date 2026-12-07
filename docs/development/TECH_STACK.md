@@ -8,12 +8,12 @@ Licences were read from installed package metadata. Original TAZYN code is Apach
 | Layer | Preferred (brief) | Selected | Justification / deviation |
 |---|---|---|---|
 | Real-time controller | QNX SDP 8.0, C++20, CMake | C++20 portable core + QNX front-end, CMake ≥ 3.21 | qcc documents C++17 and C++20 support. Core is OS-free so it is testable on any host (ADR-0003). |
-| QNX APIs | native timing, scheduling, IPC | `clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME)`, `pthread_setschedparam(SCHED_FIFO)`, `name_attach`/`MsgReceive`/`MsgReply`, `name_open`/`MsgSend` | All confirmed in QNX 8.0 library reference; **not yet compiled with qcc** (SDP absent). |
+| QNX APIs | native timing, scheduling, IPC | `clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME)`, `pthread_setschedparam(SCHED_FIFO)`, `name_attach`/`MsgReceive`/`MsgReply`, `name_open`/`MsgSend` | All confirmed in QNX 8.0 library reference; compiled with qcc 12.2.0 and run on the QNX 8.0 QEMU target on 2026-12-06 (QNX_VALIDATION E1–E9). |
 | C++ tests | CTest or native framework | CTest + a ~60-line dependency-free harness | Same test binary can be cross-compiled and run on the QNX target without porting GoogleTest/Catch2. |
 | Backend | Python 3.12, FastAPI, Pydantic | Python 3.12, FastAPI, Pydantic v2, uvicorn | NumPy not needed yet (no numerical workloads in the MVP). |
 | Persistence | PostgreSQL + PostGIS (future) | In-memory only | Not needed for the traffic demo (ADR-0007). |
 | Frontend | React, TS, Vite, Tailwind, accessible component library, MapLibre, Three.js, WebSocket | React 19, TS 5.9, Vite 8, Tailwind 4, Radix Tabs, WebSocket | MapLibre deferred (no real geodata); Three.js deferred (SVG twin suffices); TS kept on 5.9 because typescript-eslint supports < 6.1 (ADR-0008). |
-| Simulation | SUMO evaluated | Internal deterministic point-queue simulator behind a model interface | SUMO not installed; adapter planned (ADR-0005). No realism claims. |
+| Simulation | SUMO evaluated | Internal deterministic point-queue simulator behind a model interface | Internal model kept for the single-intersection controller tests (ADR-0005). City layer: **Eclipse SUMO 1.29.0** (EPL-2.0, pip `eclipse-sumo`/`sumolib`/`traci`, pinned) on the real OpenStreetMap network (ODbL), ADR-0010. Demand is assumed; no realism claims. |
 | Infrastructure | Docker Compose, GitHub Actions | Both | No Kubernetes, no cloud services. |
 | Quality | Ruff, pytest, ESLint, tsc, frontend tests | Ruff (lint+format), pytest, ESLint 10, tsc, Vitest, gitleaks, pip-audit, npm audit | |
 | Observability | structured logs, OpenTelemetry-compatible | JSON-line logs (UTC); controller audit trail; OTel **not yet** integrated | See [infrastructure/observability/README.md](../../infrastructure/observability/README.md). |

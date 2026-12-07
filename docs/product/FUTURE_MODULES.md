@@ -1,5 +1,9 @@
 # TAZYN Future Modules
 
+> **Update 2026-12-06:** city-level prototypes (city twin, sensors, incidents, parking, signage advice) are now
+> being built in simulation for Taza — see [CITY_PLATFORM_PLAN.md](CITY_PLATFORM_PLAN.md) and
+> [ADR-0010](../decisions/ADR-0010-city-twin-sumo-osm.md). The rules below apply to them.
+
 Status: **none of the modules in this document is implemented.** No code,
 contracts, scenarios or tests exist for them beyond the shared extension
 points listed below. This document records intent and how each module would

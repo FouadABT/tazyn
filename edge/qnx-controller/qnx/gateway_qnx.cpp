@@ -121,7 +121,7 @@ int main(int argc, char** argv) {
         tazyn::controller::wire::Line parsed;
         std::string perr;
         if (!tazyn::controller::wire::parse(line, parsed, perr)) {
-          out = "ERR v=1 code=PARSE detail=" + perr + "\n";
+          out.assign("ERR v=1 code=PARSE detail=").append(perr).append("\n");  // append(): see CMakeLists.txt
         } else if (parsed.verb == "QUIT") {
           // QUIT ends this TCP session only. It is never forwarded: a network
           // client must not be able to stop the controller process.

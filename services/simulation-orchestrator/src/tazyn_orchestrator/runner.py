@@ -191,6 +191,15 @@ class Runner:
         # Initial controller state.
         first = self.controller.query() if self.realtime else self.controller.tick(0)
         self._absorb(first.events, first.terminal)
+        # A QNX controller may already be running when the session attaches: give the
+        # independent monitor the reported baseline instead of letting it assume a fresh start.
+        if self.status:
+            elapsed = self.status.get("elapsed")
+            self.monitor.sync(
+                int(self.status.get("t", "0")),
+                self.status.get("state", "?"),
+                int(elapsed) if elapsed is not None and elapsed.lstrip("-").isdigit() else None,
+            )
 
     # ------------------------------------------------------------------ helpers
     @property
@@ -519,7 +528,14 @@ class Runner:
         )
         add("clearance_intervals", not has("INV-2"), f"{len(has('INV-2'))} violations")
         add("timing_bounds", not has("INV-3"), f"{len(has('INV-3'))} violations")
-        add("deterministic_startup", not has("INV-8"), f"{len(has('INV-8'))} startup-clearance violations")
+        if self.monitor.startup_observed:
+            add("deterministic_startup", not has("INV-8"), f"{len(has('INV-8'))} startup-clearance violations")
+        else:
+            add(
+                "deterministic_startup",
+                False,
+                "NOT OBSERVED: no START event in this session (e.g. attached to an already-running controller)",
+            )
         add("no_faults", self.monitor.faults == 0, f"{self.monitor.faults} faults latched")
         bad = [i for i in self.injections if i[2] != i[1]]
         add(

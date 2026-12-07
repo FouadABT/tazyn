@@ -6,6 +6,9 @@ linked pages if anything has changed since.
 
 > **Status (2026-12-06):** QNX SDP is **not installed** on the project's development
 > machine. No QNX build has been produced yet. See [QNX_VALIDATION.md](QNX_VALIDATION.md).
+> The Linux lab host *is* prepared: WSL2 Ubuntu 24.04 with QEMU 10.1.2 + KVM
+> ([ENVIRONMENT_AUDIT §8](../development/ENVIRONMENT_AUDIT.md#8-update-2026-12-06--linux-lab-host-in-wsl2)).
+> The only remaining steps need the maintainer's own myQNX account (§1, §3).
 
 ## 1. License and account
 
@@ -34,9 +37,27 @@ Recommended host for this project:
 | Windows 11 x64 | SDP toolchain only (cross-compile with `qcc`/`q++`) | Possible per the install docs. Running the QEMU quick-start image on Windows or inside WSL2 is **not documented officially; unverified**. |
 | macOS, any ARM host | — | Not supported by SDP 8.0. |
 
-Current dev machine (2026-12-06): Windows 11 Pro x64, Hyper-V on, WSL2 with only the
-`docker-desktop` distro (no Ubuntu), no SDP, no QEMU. To run the target image we need an
-Ubuntu x86_64 machine.
+Current dev machine (2026-12-06): Windows 11 Pro x64 plus a **WSL2 Ubuntu 24.04** lab
+distribution prepared with [`setup_qnx_lab_host.sh`](../../infrastructure/scripts/setup_qnx_lab_host.sh)
+(QEMU 10.1.2, `/dev/kvm` working, `virbr0`). No SDP yet. Running the QSTI image under WSL2 is
+not covered by the QNX docs: if it fails there, fall back to a native Ubuntu machine.
+
+### Installing into the WSL2 distribution (maintainer, ~30 min)
+
+```bash
+wsl -d Ubuntu-24.04 -u root passwd <your-linux-user>   # once, from Windows: set a sudo password
+wsl -d Ubuntu-24.04                                    # open the lab shell (WSLg shows Linux GUI apps)
+```
+
+1. Sign in at <https://www.qnx.com/getqnx>, accept the non-commercial licence, and download the
+   **QNX Software Center for Linux** installer. Save it under `~/Downloads` *inside* the distribution
+   (not in the repository).
+2. Run the installer (`chmod +x qnx-setup-*.run && ./qnx-setup-*.run`). If the GUI fails to start,
+   install the missing library it names with `sudo apt install <lib>`.
+3. In QSC: sign in, create an **SDP 8.0** installation at `~/qnx800`, then add the package
+   `com.qnx.qnx800.quickstart.qemu`.
+4. `source ~/qnx800/qnxsdp-env.sh && cd ~/tazyn && python3 tools/tazyn.py doctor` — the QNX section
+   must turn `OK`. Then continue with [QNX_BUILD.md](QNX_BUILD.md) and [QNX_QEMU.md](QNX_QEMU.md).
 
 ## 3. Install SDP 8.0
 

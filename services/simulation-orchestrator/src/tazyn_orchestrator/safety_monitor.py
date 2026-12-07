@@ -50,9 +50,31 @@ class SafetyMonitor:
     violations: list[Violation] = field(default_factory=list)
     checks: int = 0
     faults: int = 0
-    _state: str = "INIT_ALL_RED"
-    _entered: int = 0
+    # True only if the controller's START event was seen. A session can attach to a controller
+    # that is already running (QNX gateway); then the startup sequence was never observed and
+    # INV-8 cannot be claimed.
+    startup_observed: bool = False
+    # Unknown until START or sync(): the monitor never assumes the controller's state.
+    _state: str | None = None
+    _entered: int | None = None
     _shown: str | None = None
+
+    def sync(self, t_ms: int, state: str, elapsed_ms: int | None) -> None:
+        """Adopt the controller-reported state when attaching to a running controller.
+
+        Only fills an unknown baseline; it never overrides a state the monitor derived itself,
+        and a report that contradicts that state is a violation. If ``elapsed_ms`` is missing or
+        negative, the current interval's start stays unknown and its duration is not judged
+        (rather than being under-estimated, which could hide a max-green overrun).
+        """
+        if self._state is not None:
+            if state != self._state:
+                self.violations.append(
+                    Violation(t_ms, "trace consistency", f"controller reports {state}, events imply {self._state}")
+                )
+            return
+        self._state = state
+        self._entered = t_ms - elapsed_ms if elapsed_ms is not None and elapsed_ms >= 0 else None
 
     def observe_state(self, t_ms: int, state: str) -> None:
         """What was DISPLAYED at consecutive observations must be equal or one legal step apart."""
@@ -70,6 +92,7 @@ class SafetyMonitor:
     def observe_event(self, t_ms: int, etype: str, fields: dict[str, str]) -> None:
         if etype == "START":
             self._state, self._entered = "INIT_ALL_RED", t_ms
+            self.startup_observed = True
             return
         if etype == "FAULT":
             self.faults += 1
@@ -78,10 +101,15 @@ class SafetyMonitor:
         if etype != "TRANSITION":
             return
         frm, to = fields.get("from", "?"), fields.get("to", "?")
-        if frm != self._state:
-            self.violations.append(Violation(t_ms, "trace consistency", f"from={frm} expected {self._state}"))
         if (frm, to) not in ALLOWED:
             self.violations.append(Violation(t_ms, "INV-2 permitted transitions", f"{frm}->{to}"))
+        if self._state is not None and frm != self._state:
+            self.violations.append(Violation(t_ms, "trace consistency", f"from={frm} expected {self._state}"))
+        if self._state is None or self._entered is None:
+            # Baseline or interval start unknown (attached mid-run): the edge is checked above,
+            # but the interval's start was not observed, so its duration cannot be judged.
+            self._state, self._entered = to, t_ms
+            return
         d = t_ms - self._entered
         s = self.spec
 

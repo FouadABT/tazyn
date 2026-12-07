@@ -1,0 +1,15 @@
+# MCP servers the TAZYN AI agents may use. Each entry is started as a local process speaking the Model Context
+# Protocol over stdio, and every tool it offers becomes available to the agents.
+#
+# To give the agents new tools: add a [[server]] block here and restart the API. This file is the ONLY way to add
+# a server — the web UI and the API cannot (the API has no authentication, so letting it start processes would
+# let any local program run commands). Review any third-party MCP server before adding it: its tools run on this
+# machine with your user's rights, and their output is fed to the model.
+#
+# command = "python" means "the Python interpreter the API runs in".
+
+[[server]]
+name = "tazyn-city"
+description = "TAZYN city twin: traffic, hotspots, smart junctions, parking, population, signs, advisory board"
+command = "python"
+args = ["-m", "tazyn_agents.mcp_server"]

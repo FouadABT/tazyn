@@ -10,5 +10,9 @@ licenses; building the QNX components requires a separately licensed QNX SDP.
 TAZYN is an independent project and is not affiliated with or endorsed by
 BlackBerry Limited.
 
+OpenStreetMap extracts in simulations/cities/ are (c) OpenStreetMap contributors and
+licensed under the Open Database License 1.0, not Apache-2.0 (see simulations/cities/README.md).
+Eclipse SUMO (EPL-2.0) is used as an installed dependency and is not bundled.
+
 Third-party dependencies are listed with their licenses in
 docs/development/TECH_STACK.md.

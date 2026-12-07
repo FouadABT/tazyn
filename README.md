@@ -19,11 +19,11 @@ Automotive & Mobility). Status: [docs/hackathon/SUBMISSION_CHECKLIST.md](docs/ha
 |---|---|
 | Portable C++20 controller: FSM, validated transitions, watchdog fallback, emergency priority, audit trail | ✅ built and tested on host (clang 22 / Windows; GCC / Ubuntu 24.04 in Docker) |
 | Safety invariants: unit, randomized adversarial property tests, independent Python monitor | ✅ host — 38 C++ test cases; 59/59 scenario safety properties pass |
-| QNX front-end: SCHED_FIFO periodic loop, native message passing, network gateway, CLI | ⚠️ written against QNX 8.0 docs; passes a stub-header syntax check; **not yet compiled with qcc or run on QNX** (SDP not installed — BLOCKED) |
+| QNX front-end: SCHED_FIFO periodic loop, native message passing, network gateway, CLI | ✅ built with qcc (QNX SDP 8.0) and run on the QNX 8.0 QEMU quick-start target (virtual, KVM): 38/38 tests, SCHED_FIFO, native IPC, 0 deadline misses in 60 s, TCP gateway, live dashboard — [evidence](docs/qnx/QNX_VALIDATION.md). Not hardware timing; not certified |
 | Deterministic simulator + six scenarios (balanced, unequal, congestion, emergency, comm failure, invalid AI) | ✅ host |
 | Optimizer: fixed-time baseline + explainable queue-weighted strategy | ✅ host — modeled results in [BENCHMARK_BASELINE](docs/research/BENCHMARK_BASELINE.md) |
 | City API (FastAPI) + TAZYN Command dashboard (React) with live telemetry, fault injection, benchmarks | ✅ host |
-| Hackathon: QNX execution evidence, demo video, public repository | ⏳ not started / blocked — see checklist |
+| Hackathon: QNX execution evidence, demo video, public repository | QNX evidence ✅ (E1–E9) · demo video ⏳ · public repository ⏳ (needs maintainer approval) — see checklist |
 
 Full verification record: [docs/development/QUALITY_STATUS.md](docs/development/QUALITY_STATUS.md).
 

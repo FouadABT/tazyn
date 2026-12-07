@@ -1,0 +1,100 @@
+# E3-E7 on-target log (run1, qnx-20261206T173132Z; user qnxuser, non-root; QEMU 10.1.2 + KVM in WSL2)
+== host side
+Sun Dec  6 17:31:32 UTC 2026
+Linux <dev-host> 6.6.87.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux
+build/qnx-x86_64/tazyn-controller: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=bd7743b9cadbcd683676cbc4ba85239a, with debug_info, not stripped
+
+== target identity
+QNX qnxqemu 8.0.0 2026/06/05-16:26:03EDT x86pc x86_64
+date_utc=
+CPU:X86_64 Release:8.0.0  FreeMem:3850MB/4095MB BootTime:Dec 06 17:30:30 UTC 2026
+Processes: 4, Threads: 4
+Processor1: 656046 Intel 686 F6M170S4 2998MHz FPU 
+Processor2: 656046 Intel 686 F6M170S4 2998MHz FPU 
+Processor3: 656046 Intel 686 F6M170S4 2998MHz FPU 
+Processor4: 656046 Intel 686 F6M170S4 2998MHz FPU 
+Processor5: 656046 Intel 686 F6M170S4 2998MHz FPU 
+Processor6: 656046 Intel 686 F6M170S4 2998MHz FPU 
+Processor7: 656046 Intel 686 F6M170S4 2998MHz FPU 
+Processor8: 656046 Intel 686 F6M170S4 2998MHz FPU 
+== 1. portable controller test-suite, cross-compiled, executed on QNX
+[ OK ] config.defaults_are_valid
+[ OK ] config.rejects_short_yellow
+[ OK ] config.rejects_min_green_above_max_green
+[ OK ] config.rejects_fixed_plan_outside_bounds
+[ OK ] config.rejects_cycle_limit_below_fixed_cycle
+[ OK ] config.parses_valid_text
+[ OK ] config.rejects_unknown_key_and_bad_number
+[ OK ] config.rejects_duplicate_keys
+[ OK ] config.parse_applies_validation
+[ OK ] config.invalid_config_latches_fault_on_start
+[ OK ] state_machine.deterministic_startup_sequence
+[ OK ] state_machine.full_fixed_cycle_timing
+[ OK ] state_machine.late_tick_never_skips_a_displayed_clearance
+[ OK ] state_machine.plan_expiry_forces_fallback_even_with_heartbeats
+[ OK ] state_machine.accepted_recommendation_applies_from_next_green_only
+[ OK ] state_machine.watchdog_moves_to_fallback_and_recovers
+[ OK ] state_machine.rejects_each_invalid_recommendation_class
+[ OK ] state_machine.cycle_limit_enforced
+[ OK ] state_machine.emergency_for_conflicting_group_uses_clearance
+[ OK ] state_machine.emergency_received_late_in_green_ends_at_request_time
+[ OK ] state_machine.emergency_hold_never_exceeds_max_green
+[ OK ] state_machine.cleared_emergency_lets_green_finish_its_plan
+[ OK ] state_machine.conflicting_emergency_rejected
+[ OK ] state_machine.clock_regression_latches_fault
+[ OK ] state_machine.operator_reset_restarts_with_clearance
+[ OK ] state_machine.fault_injection_disabled_by_default
+[ OK ] state_machine.reset_refused_when_not_in_fault
+[ OK ] safety.invariants_hold_under_randomised_adversarial_input
+[ OK ] safety.identical_inputs_produce_identical_audit_trail
+[ OK ] safety.no_state_presents_conflicting_aspects
+[ OK ] safety.transition_table_has_no_unsafe_edges
+[ OK ] safety.no_optimizer_input_runs_fixed_plan
+[ OK ] wire.parses_valid_line
+[ OK ] wire.rejects_malformed_lines
+[ OK ] wire.integer_fields_are_strict
+[ OK ] wire.every_command_yields_exactly_one_terminal_line
+[ OK ] wire.tick_refused_in_realtime_mode
+[ OK ] wire.golden_session_matches
+38 test(s) run, 0 failed check(s)
+RESULT unit_tests=PASS
+== 2. start tazyn-controller (SCHED_FIFO control loop, native IPC server)
+HELLO v=1 impl=tazyn-controller platform=qnx sysname=QNX release=8.0.0 version=2026/06/05-16:26:03EDT machine=x86pc
+INFO name_attach ok name=tazyn_controller chid=1
+INFO control_thread policy=SCHED_FIFO priority=30 period_ms=50
+     pid tid name                         prio STATE          Blocked                     
+  938012   1 ./tazyn-controller            10r RECEIVE        1                           
+  938012   2 ./tazyn-controller            30f NANOSLEEP                                  
+== 3. native message passing round trips (tazyn-ctl -> name_open/MsgSend)
+EVT v=1 t=0 type=START state=INIT_ALL_RED mode=FIXED_TIME
+STATE v=1 t=2046 state=INIT_ALL_RED mode=FIXED_TIME ns=R ew=R elapsed=2046 green=0 plan_ns=20000 plan_ew=20000 cycle=0 preempt=none contact_age=-1 accepted=0 rejected=0 fallbacks=0 fault=none late=0 dropped=0
+INFO ipc_round_trip_us=205
+IEVT v=1 t=2062 type=REC_REJECTED code=EXPIRED detail=age_ms:2062
+ACK v=1 cmd=REC id=t1 result=REJECTED code=EXPIRED detail=age_ms:2062
+NFO ipc_round_trip_us=121
+IEVT v=1 t=2079 type=REC_REJECTED code=TIMING_OUT_OF_BOUNDS detail=green_ms:1000
+ACK v=1 cmd=REC id=t2 result=REJECTED code=TIMING_OUT_OF_BOUNDS detail=green_ms:1000
+NFO ipc_round_trip_us=88
+== 4. timing statistics after 60 s of the periodic loop
+INFO ipc_round_trip_STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=1242 misses=0 late_min_us=370 late_max_us=3590 late_mean_us=783 hist=0:0:0:79:984:179:0
+us=55
+INFO ipc_round_trip_us=71
+EVT v=1 t=4001 type=TRANSITION from=INIT_ALL_RED to=NS_GREEN why=startup_clearance_done green_ms=20000
+EVT v=1 t=24001 type=TRANSITION from=NS_GREEN to=NS_YELLOW why=green_complete green_ms=0
+EVT v=1 t=27501 type=TRANSITION from=NS_YELLOW to=ALL_RED_AFTER_NS why=yellow_complete green_ms=0
+EVT v=1 t=29501 type=TRANSITION from=ALL_RED_AFTER_NS to=EW_GREEN why=clearance_complete green_ms=20000
+EVT v=1 t=49501 type=TRANSITION from=EW_GREEN to=EW_YELLOW why=green_complete green_ms=0
+EVT v=1 t=53001 type=TRANSITION from=EW_YELLOW to=ALL_RED_AFTER_EW why=yellow_complete green_ms=0
+EVT v=1 t=55001 type=TRANSITION from=ALL_RED_AFTER_EW to=NS_GREEN why=clearance_complete green_ms=20000
+STATE v=1 t=62144 state=NS_GREEN mode=FIXED_TIME ns=G ew=R elapsed=7143 green=20000 plan_ns=20000 plan_ew=20000 cycle=2 preempt=none contact_age=-1 accepted=0 rejected=2 fallbacks=0 fault=none late=0 dropped=0
+== 5. watchdog: no optimizer input => controller must stay FIXED_TIME / never ADAPTIVE without input
+INFO ipc_round_trip_us=228
+RESULT fixed_time_without_input=PASS
+== 6. shutdown
+INFO ipc_round_trip_us=319
+BYE v=1
+HELLO v=1 impl=tazyn-controller platform=qnx sysname=QNX release=8.0.0 version=2026/06/05-16:26:03EDT machine=x86pc
+INFO name_attach ok name=tazyn_controller chid=1
+INFO control_thread policy=SCHED_FIFO priority=30 period_ms=50
+INFO shutdown STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=1244 misses=0 late_min_us=370 late_max_us=3590 late_mean_us=783 hist=0:0:0:80:985:179:0
+RESULT overall=PASS

@@ -1,11 +1,11 @@
 # Building TAZYN for QNX 8.0 (x86_64)
 
-> **Status (2026-12-06): not yet compiled with `qcc`.** The QNX sources
-> (`edge/qnx-controller/qnx/*`) were written against the QNX SDP 8.0 documentation. They have
-> **not** been compiled with `qcc`/`q++` or run on a QNX target. They do pass a host-GCC
-> syntax preflight against stub headers (section 0), which is **not** a QNX build. Every
-> statement below marked *verify* still needs to be confirmed on a first real build, with the
-> result recorded in [QNX_VALIDATION.md](QNX_VALIDATION.md).
+> **Status (2026-12-06): compiled with `qcc` — not yet run on a QNX target.** First real
+> build with QNX SDP 8.0 (qcc 12.2.0, `gcc_ntox86_64`, LLVM libc++) on the WSL2 Ubuntu 24.04
+> lab host: all 17 build steps pass with `-Werror`; evidence E1/E2 in
+> [QNX_VALIDATION.md](QNX_VALIDATION.md). The first attempt failed and needed two fixes
+> (section 4). Run-time statements below marked *verify* (scheduling, abilities, IPC) still
+> need a QNX target.
 
 ## 0. Preflight without the SDP (not a QNX build)
 
@@ -119,23 +119,30 @@ Permissions to check on the target (QNX 8.0 library reference):
 Tick each item only after it has been observed on a real SDP 8.0 build. Record the output
 in [QNX_VALIDATION.md](QNX_VALIDATION.md).
 
-- [ ] `qcc -V` lists `gcc_ntox86_64`. Decide whether the C++ target should be
-      `gcc_ntox86_64` (current toolchain file) or `gcc_ntox86_64_cxx` (LLVM libc++,
-      `-Y _cxx`, the documented default) / `gcc_ntox86_64_gpp` (GNU, `-Y _gpp`).
-- [ ] CMake accepts `qcc`/`q++` with `CMAKE_<LANG>_COMPILER_TARGET` and `CMAKE_SYSROOT`
-      as written. On Windows, check that the compilers are found under those names.
-- [ ] C++20 is passed correctly. The qcc reference says "We currently support c++17 and
-      c++20", with default `-std` `gnu17`/`gnu++17`. CMake must emit a C++20 flag because
-      `CMAKE_CXX_EXTENSIONS` is OFF. Check `compile_commands.json`.
-- [ ] `-lsocket` (`target_link_libraries(... socket)`) is still needed and resolves for
-      `tazyn-gateway` on SDP 8.0.
-- [ ] `_IO_MAX`, `_IO_BASE`, `_IO_CONNECT`, `_PULSE_CODE_DISCONNECT`, `rcvid_t` and
-      `struct _pulse` are declared by the included headers (`<sys/iomsg.h>`,
-      `<sys/neutrino.h>`, `<sys/dispatch.h>`).
-- [ ] The build passes with `-Werror` (`-Wconversion` on QNX headers or macros such as
-      `htons` may warn). If it does not, record the warnings before reconfiguring with
-      `-DTAZYN_WARNINGS_AS_ERRORS=OFF`.
-- [ ] `file build/qnx-x86_64/tazyn-controller` reports an x86-64 ELF executable.
+Results of the first real build, 2026-12-06 (Linux host = WSL2 Ubuntu 24.04; evidence
+[`evidence/2026-12-06_qnx-build/`](evidence/2026-12-06_qnx-build/)):
+
+- [x] `qcc -V` lists `12.2.0,gcc_ntox86_64` (default) plus `_cxx`/`_gpp` and aarch64 variants.
+      The plain `gcc_ntox86_64` target with `q++` links **LLVM libc++** (`NEEDED libc++.so.2`),
+      so the toolchain file is kept as is.
+- [x] CMake accepts `qcc`/`q++` with `CMAKE_<LANG>_COMPILER_TARGET` and `CMAKE_SYSROOT`
+      ("The CXX compiler identification is QCC 12.2.0"). Windows host: not tried.
+- [x] C++20 is passed: every compile line has `-std=c++20`.
+- [x] `-lsocket` resolves for `tazyn-gateway` (`NEEDED libsocket.so.4`).
+- [x] `_IO_MAX`, `_IO_BASE`, `_IO_CONNECT`, `_PULSE_CODE_DISCONNECT`, `rcvid_t` and `struct _pulse`
+      are declared by the included headers (the front-ends compile).
+- [x] The build passes with `-Werror` — **after two fixes found by the first attempt**:
+  1. Strict `-std=c++20` defines no feature-test macro, and the QNX headers then hide POSIX/QNX
+     declarations (`clock_gettime`, `clock_nanosleep`, `CLOCK_MONOTONIC`, `close`, `inet_pton`;
+     gated in `<sys/platform.h>`). Fix: `_QNX_SOURCE` on the three QNX executables only.
+  2. GCC 12 reports a false-positive `-Warray-bounds` inside QNX libc++ (`constexpr_c_functions.h`)
+     for `"literal" + std::string`. Front-ends: the two affected lines now use `append()`, so the
+     core and front-ends stay warning-free under `-Werror`. Tests only: `-Wno-error=array-bounds`
+     on QNX (8 warnings remain visible in the log).
+- [x] `file build/qnx-x86_64/tazyn-controller` → `ELF 64-bit LSB pie executable, x86-64 ...
+      interpreter /usr/lib/ldqnx-64.so.2`.
+
+The stub-header preflight (section 0) caught neither failure: it is no substitute for `qcc`.
 
 ## 5. Host build vs QNX build
 

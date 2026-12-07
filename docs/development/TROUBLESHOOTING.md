@@ -122,3 +122,24 @@ git diff packages/event-schemas/json/
 ```
 
 Commit the regenerated schemas with the contract change.
+
+## Vitest: "Vitest failed to find the current suite" / "reading 'config'" (Windows)
+
+Every test file fails before running, even a trivial one. Cause (seen 2026-12-06): the shell's working directory
+uses a lowercase drive letter (`c:\...`, e.g. from an editor terminal), so Vitest loads its own runner twice
+under two path spellings. Run from an uppercase path, or through the task runner:
+
+```powershell
+Set-Location 'C:\Users\<you>\...\Tazyn\apps\command-center'; npx vitest run
+python tools/tazyn.py test
+```
+
+## City twin (SUMO)
+
+- First `uv sync` downloads Eclipse SUMO (~430 MB installed); later runs reuse it.
+- `python tools/tazyn.py city build taza` rebuilds `artifacts/city/taza/` (≈ 15 s). The dashboard City tab
+  builds it on first use if missing.
+- Generated trips are cached per run window in `artifacts/city/taza/run-hAA-BB/`; delete that folder to
+  regenerate after changing `[demand]` in `simulations/cities/taza/city.toml`.
+- `traci.exceptions.FatalTraCIError` in the City tab usually means SUMO exited; see `sumo-baseline.log` /
+  the run folder for SUMO's own message.

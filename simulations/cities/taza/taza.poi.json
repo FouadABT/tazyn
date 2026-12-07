@@ -1,0 +1,352 @@
+[
+ {
+  "osm": "node/13071253376",
+  "kind": "bank",
+  "name": "CIH Bank TAZA",
+  "lat": 34.221426,
+  "lon": -4.005355
+ },
+ {
+  "osm": "node/13071253377",
+  "kind": "bank",
+  "name": "Banque Populaire",
+  "lat": 34.221344,
+  "lon": -4.005146
+ },
+ {
+  "osm": "node/1698212170",
+  "kind": "bank",
+  "name": "Attijariwafa Bank",
+  "lat": 34.224781,
+  "lon": -4.008424
+ },
+ {
+  "osm": "node/1698212274",
+  "kind": "bank",
+  "name": "",
+  "lat": 34.22301,
+  "lon": -4.008094
+ },
+ {
+  "osm": "way/229583149",
+  "kind": "bank",
+  "name": "Bank Al-Maghrib",
+  "lat": 34.224661,
+  "lon": -4.006335
+ },
+ {
+  "osm": "node/1698212194",
+  "kind": "bus_station",
+  "name": "CTM",
+  "lat": 34.221778,
+  "lon": -4.008027
+ },
+ {
+  "osm": "way/1422900640",
+  "kind": "bus_station",
+  "name": "Gare routière de Taza",
+  "lat": 34.224166,
+  "lon": -3.975591
+ },
+ {
+  "osm": "node/13824116005",
+  "kind": "crossing",
+  "name": "",
+  "lat": 34.202878,
+  "lon": -4.017167
+ },
+ {
+  "osm": "node/13826921594",
+  "kind": "crossing",
+  "name": "",
+  "lat": 34.202922,
+  "lon": -4.017125
+ },
+ {
+  "osm": "node/13826921597",
+  "kind": "crossing",
+  "name": "",
+  "lat": 34.202946,
+  "lon": -4.017101
+ },
+ {
+  "osm": "node/13826921599",
+  "kind": "crossing",
+  "name": "",
+  "lat": 34.202592,
+  "lon": -4.017133
+ },
+ {
+  "osm": "node/13826947601",
+  "kind": "crossing",
+  "name": "",
+  "lat": 34.202618,
+  "lon": -4.017154
+ },
+ {
+  "osm": "node/1605182245",
+  "kind": "crossing",
+  "name": "",
+  "lat": 34.202588,
+  "lon": -4.016719
+ },
+ {
+  "osm": "node/3153837047",
+  "kind": "crossing",
+  "name": "",
+  "lat": 34.231587,
+  "lon": -4.008168
+ },
+ {
+  "osm": "node/3153837867",
+  "kind": "crossing",
+  "name": "",
+  "lat": 34.231608,
+  "lon": -4.008078
+ },
+ {
+  "osm": "node/6820060496",
+  "kind": "crossing",
+  "name": "",
+  "lat": 34.203009,
+  "lon": -4.016495
+ },
+ {
+  "osm": "way/249825643",
+  "kind": "hospital",
+  "name": "Hopital Ibn Baja",
+  "lat": 34.215659,
+  "lon": -4.004603
+ },
+ {
+  "osm": "node/4982956079",
+  "kind": "marketplace",
+  "name": "Souq",
+  "lat": 34.233772,
+  "lon": -3.986207
+ },
+ {
+  "osm": "node/4982965926",
+  "kind": "marketplace",
+  "name": "Marché Gros de Poisson",
+  "lat": 34.223665,
+  "lon": -3.974214
+ },
+ {
+  "osm": "node/4983050605",
+  "kind": "marketplace",
+  "name": "Souq al Had",
+  "lat": 34.210009,
+  "lon": -4.021869
+ },
+ {
+  "osm": "way/1094639257",
+  "kind": "marketplace",
+  "name": "",
+  "lat": 34.241905,
+  "lon": -3.983836
+ },
+ {
+  "osm": "way/1422336304",
+  "kind": "marketplace",
+  "name": "",
+  "lat": 34.221816,
+  "lon": -4.006328
+ },
+ {
+  "osm": "way/158678057",
+  "kind": "marketplace",
+  "name": "",
+  "lat": 34.209226,
+  "lon": -4.014534
+ },
+ {
+  "osm": "way/477599904",
+  "kind": "marketplace",
+  "name": "Souq",
+  "lat": 34.231673,
+  "lon": -3.997122
+ },
+ {
+  "osm": "node/11409777774",
+  "kind": "parking",
+  "name": "",
+  "lat": 34.224111,
+  "lon": -4.00704
+ },
+ {
+  "osm": "node/548850515",
+  "kind": "parking",
+  "name": "",
+  "lat": 34.208686,
+  "lon": -4.014722
+ },
+ {
+  "osm": "way/1094639258",
+  "kind": "parking",
+  "name": "",
+  "lat": 34.240462,
+  "lon": -3.986125
+ },
+ {
+  "osm": "way/1094639259",
+  "kind": "parking",
+  "name": "",
+  "lat": 34.243691,
+  "lon": -3.981643
+ },
+ {
+  "osm": "way/158678039",
+  "kind": "parking",
+  "name": "",
+  "lat": 34.209295,
+  "lon": -4.01575
+ },
+ {
+  "osm": "way/158678040",
+  "kind": "parking",
+  "name": "",
+  "lat": 34.211003,
+  "lon": -4.016059
+ },
+ {
+  "osm": "way/698807296",
+  "kind": "parking",
+  "name": "",
+  "lat": 34.226773,
+  "lon": -3.98969
+ },
+ {
+  "osm": "node/10025789859",
+  "kind": "quarter",
+  "name": "Al Massira 1",
+  "lat": 34.235599,
+  "lon": -3.994265
+ },
+ {
+  "osm": "node/10025789860",
+  "kind": "quarter",
+  "name": "Al Quds",
+  "lat": 34.229681,
+  "lon": -3.979913
+ },
+ {
+  "osm": "node/5071260621",
+  "kind": "school",
+  "name": "الثانوية الإعدادية فخر الدين الرازي",
+  "lat": 34.222426,
+  "lon": -4.004338
+ },
+ {
+  "osm": "way/1422900642",
+  "kind": "school",
+  "name": "مدرسة عباس المساعدي الابتدائية",
+  "lat": 34.231509,
+  "lon": -3.990033
+ },
+ {
+  "osm": "way/1422900643",
+  "kind": "school",
+  "name": "Collége Abdelkrim Al Khattabi",
+  "lat": 34.23234,
+  "lon": -3.990123
+ },
+ {
+  "osm": "way/1422900644",
+  "kind": "school",
+  "name": "Lycée el Kindi",
+  "lat": 34.233122,
+  "lon": -3.990061
+ },
+ {
+  "osm": "way/229585207",
+  "kind": "school",
+  "name": "Lycée Ali Ben Barri",
+  "lat": 34.228824,
+  "lon": -4.00242
+ },
+ {
+  "osm": "way/229585645",
+  "kind": "school",
+  "name": "Bloc Scientifique",
+  "lat": 34.228499,
+  "lon": -4.002723
+ },
+ {
+  "osm": "way/229586187",
+  "kind": "school",
+  "name": "Salles de Cours",
+  "lat": 34.22887,
+  "lon": -4.002584
+ },
+ {
+  "osm": "way/249825636",
+  "kind": "school",
+  "name": "",
+  "lat": 34.230162,
+  "lon": -4.013212
+ },
+ {
+  "osm": "way/249825644",
+  "kind": "school",
+  "name": "College Ibn Khaldoun",
+  "lat": 34.229517,
+  "lon": -4.001512
+ },
+ {
+  "osm": "way/249825646",
+  "kind": "school",
+  "name": "Lycee Bnou LYasmine",
+  "lat": 34.214932,
+  "lon": -4.006924
+ },
+ {
+  "osm": "way/249825647",
+  "kind": "school",
+  "name": "College Moulay Rachid",
+  "lat": 34.21658,
+  "lon": -4.001931
+ },
+ {
+  "osm": "node/548818920",
+  "kind": "supermarket",
+  "name": "",
+  "lat": 34.225621,
+  "lon": -4.006199
+ },
+ {
+  "osm": "way/229587268",
+  "kind": "supermarket",
+  "name": "Marjane",
+  "lat": 34.231809,
+  "lon": -4.008805
+ },
+ {
+  "osm": "way/669312148",
+  "kind": "supermarket",
+  "name": "Atacadão",
+  "lat": 34.225925,
+  "lon": -3.989604
+ },
+ {
+  "osm": "way/1422900641",
+  "kind": "university",
+  "name": "Technical School",
+  "lat": 34.23207,
+  "lon": -3.993701
+ },
+ {
+  "osm": "way/477599893",
+  "kind": "university",
+  "name": "centre pedagogique",
+  "lat": 34.230646,
+  "lon": -3.992083
+ },
+ {
+  "osm": "way/477599906",
+  "kind": "university",
+  "name": "Faculté polydisciplinaire",
+  "lat": 34.228406,
+  "lon": -3.99704
+ }
+]

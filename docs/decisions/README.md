@@ -17,6 +17,8 @@ update the old one's status to `Superseded by ADR-NNNN`.
 | [ADR-0007](ADR-0007-python-fastapi-modular-monolith.md) | Python FastAPI modular monolith | Accepted |
 | [ADR-0008](ADR-0008-frontend-stack.md) | Frontend stack | Accepted |
 | [ADR-0009](ADR-0009-license-apache-2.md) | Apache-2.0 license | Accepted |
+| [ADR-0010](ADR-0010-city-twin-sumo-osm.md) | City twin on Eclipse SUMO with the real OSM street network | Accepted |
+| [ADR-0011](ADR-0011-ai-agents-mcp.md) | Advisory AI agents: Claude with tools from local MCP servers | Accepted |
 
 ## Process
 

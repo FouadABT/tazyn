@@ -52,6 +52,13 @@ if(TAZYN_IS_QNX)
   target_link_libraries(tazyn-gateway PRIVATE tazyn_controller_core socket)
   add_executable(tazyn-ctl qnx/ctl_qnx.cpp)
   target_link_libraries(tazyn-ctl PRIVATE tazyn_controller_core)
+  # Strict -std=c++20 (no GNU extensions) defines no feature-test macro, and the QNX 8.0
+  # headers then hide POSIX/QNX declarations (clock_gettime, clock_nanosleep, close,
+  # inet_pton...; gated in <sys/platform.h>). _QNX_SOURCE enables them. Verified with
+  # qcc 12.2.0 / SDP 8.0 on 2026-12-06. The portable core does not need it.
+  foreach(tgt tazyn-controller tazyn-gateway tazyn-ctl)
+    target_compile_definitions(${tgt} PRIVATE _QNX_SOURCE)
+  endforeach()
   install(TARGETS tazyn-controller tazyn-gateway tazyn-ctl RUNTIME DESTINATION bin)
 else()
   find_package(Threads REQUIRED)
@@ -78,6 +85,11 @@ if(TAZYN_BUILD_TESTS)
     target_compile_definitions(tazyn_controller_tests PRIVATE TAZYN_GOLDEN_PATH="${TAZYN_GOLDEN}")
   endif()
   if(TAZYN_IS_QNX)
+    # qcc 12.2.0 (GCC 12) + QNX libc++ at -O3 reports -Warray-bounds inside libc++'s own
+    # std::string operator+ (constexpr_c_functions.h) for test-only diagnostic strings: a
+    # known GCC 12 false positive. Kept visible as a warning, not an error, and only for the
+    # tests; the core and the QNX front-ends stay fully -Werror.
+    target_compile_options(tazyn_controller_tests PRIVATE -Wno-error=array-bounds)
     install(TARGETS tazyn_controller_tests RUNTIME DESTINATION bin)
     install(FILES "${TAZYN_GOLDEN}" DESTINATION share/tazyn)
   endif()

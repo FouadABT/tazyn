@@ -253,23 +253,44 @@ def cmd_bench(args: list[str]) -> int:
     return run(["uv", "run", "python", "-m", "tazyn_orchestrator", "bench", *(args or ["--all"])], check=False)
 
 
+def cmd_city(args: list[str]) -> int:
+    """City twin (Eclipse SUMO): `city build [taza]`, `city run [taza] --hours 6-10`, `city fetch-osm [taza]`."""
+    return run(["uv", "run", "python", "-m", "tazyn_city", *(args or ["--help"])], check=False)
+
+
 # --------------------------------------------------------------------------- dev servers
-def _spawn(name: str, cmd: list[str], cwd: Path) -> None:
+def _spawn(name: str, cmd: list[str], cwd: Path, env: dict[str, str] | None = None) -> None:
     RUN_DIR.mkdir(parents=True, exist_ok=True)
     log = (RUN_DIR / f"{name}.log").open("w")
     flags = subprocess.CREATE_NEW_PROCESS_GROUP if IS_WIN else 0  # type: ignore[attr-defined]
     p = subprocess.Popen(
-        cmd, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, creationflags=flags, start_new_session=not IS_WIN
+        cmd, cwd=cwd, env=env, stdout=log, stderr=subprocess.STDOUT, creationflags=flags, start_new_session=not IS_WIN
     )
     (RUN_DIR / f"{name}.pid").write_text(str(p.pid))
     say("OK", f"{name} started (pid {p.pid}), log: {RUN_DIR / (name + '.log')}")
+
+
+def _dotenv_env() -> dict[str, str]:
+    """This process's environment plus KEY=VALUE lines of the git-ignored .env (never printed).
+
+    Returned as a separate mapping and given only to the API process, so secrets such as the Anthropic key do
+    not reach the dashboard / npm process tree.
+    """
+    merged = dict(os.environ)
+    env = ROOT / ".env"
+    if env.is_file():
+        for line in env.read_text(encoding="utf-8").splitlines():
+            key, sep, value = line.strip().partition("=")
+            if sep and key and not key.startswith("#"):
+                merged.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+    return merged
 
 
 def cmd_dev(_: list[str]) -> int:
     _need_binary()
     if not (APP / "node_modules").is_dir():
         raise Blocked("dashboard dependencies missing — run `python tools/tazyn.py bootstrap`")
-    _spawn("api", [shutil.which("uv") or "uv", "run", "python", "-m", "tazyn_api"], ROOT)
+    _spawn("api", [shutil.which("uv") or "uv", "run", "python", "-m", "tazyn_api"], ROOT, env=_dotenv_env())
     _spawn("dashboard", [npm(), "run", "dev"], APP)
     for _ in range(40):
         try:
@@ -358,6 +379,7 @@ COMMANDS = {
     "lint": cmd_lint,
     "sim": cmd_sim,
     "bench": cmd_bench,
+    "city": cmd_city,
     "dev": cmd_dev,
     "stop": cmd_stop,
     "health": cmd_health,

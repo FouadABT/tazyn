@@ -29,3 +29,18 @@ started or trusted automatically when someone opens the project in Claude Code.
 5. Use `disabledMcpjsonServers` to switch off any server that is not needed for the current task.
 
 Reference: https://code.claude.com/docs/en/mcp and https://code.claude.com/docs/en/settings
+
+## TAZYN's own MCP server and AI agents (added 2026-12-07)
+
+Separate from the Claude Code integrations above, the product itself now speaks MCP
+([ADR-0011](../decisions/ADR-0011-ai-agents-mcp.md)):
+
+- **Server:** `python -m tazyn_agents.mcp_server` (stdio) exposes the city twin as eight tools, read-only except
+  `post_advisory`. It only talks to the loopback API and refuses any other `TAZYN_API_URL`. Any MCP client can use it.
+- **Agents:** the dashboard's AI assistant (City tab) runs Claude with the tools of every server listed in
+  [`simulations/agents/mcp_servers.toml`](../../simulations/agents/mcp_servers.toml).
+- **Adding tools:** add a `[[server]]` block (name, command, args) to that file and restart the API. This is the
+  only way; the API cannot add servers. Review a third-party server first: it runs on this machine with your
+  rights, it sees the arguments the model sends, and its output is fed to the model (prompt-injection surface).
+- **Key:** put `ANTHROPIC_API_KEY=...` in the git-ignored `.env` (see `.env.example`); `tools/tazyn.py dev` loads
+  it. Never commit it or paste it into issues, logs or chats; rotate it if it was exposed.

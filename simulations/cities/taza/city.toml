@@ -1,0 +1,109 @@
+# TAZYN city twin — Taza (Morocco), urban commune.
+#
+# REAL:      the street network (OpenStreetMap extract in this folder, © OpenStreetMap contributors, ODbL).
+# ASSUMED:   all traffic volumes and the daily profile below. There is no public urban traffic count for Taza
+#            (searched 2026-12-06); every vehicle is simulated. Do not present results as measurements.
+# SIMULATED: all field equipment (signals, sensors, parking). Nothing here connects to real equipment.
+
+[city]
+id = "city:taza"
+name = "Taza"
+country = "MA"
+# Overpass area id = 3600000000 + OSM relation 2758251 (boundary=administrative, admin_level=8, "Taza").
+osm_area_id = 3602758251
+osm_extract = "taza.osm.xml"
+osm_extract_date = "2026-12-06"
+# Points of interest from the same OSM area (parking, markets, schools, hospital, bus stations, crossings).
+poi_extract = "taza.poi.json"
+# Population: the `population` tag of the Taza boundary relation in OpenStreetMap (not verified against a census
+# publication here). Its distribution inside the city is an ESTIMATE (see [population]).
+population = 148456
+population_source = "OpenStreetMap population tag, relation 2758251"
+attribution = "Map data © OpenStreetMap contributors, ODbL 1.0"
+# Drivable road classes imported from OSM (all urban streets, not only main roads).
+road_classes = [
+  "motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary",
+  "secondary_link", "tertiary", "tertiary_link", "unclassified", "residential", "living_street", "service",
+]
+
+# Crossroads that get a TAZYN smart signal (simulated). Chosen from OSM 4-way junctions on main avenues;
+# none of them is mapped with a traffic light in OSM today, so these are "what-if" signals.
+# The SUMO junction is resolved as the signal-capable junction nearest to (lat, lon), within max_snap_m.
+[[smart_junction]]
+id = "junction:mohammed-v-bir-anzaren"
+name = "Avenue Mohammed V × Avenue Bir Anzaren"
+lat = 34.23222
+lon = -4.00161
+
+[[smart_junction]]
+id = "junction:ibn-khaldoun-11-janvier"
+name = "Avenue Ibn Khaldoun × Avenue du 11 Janvier"
+lat = 34.20844
+lon = -4.01081
+
+[[smart_junction]]
+id = "junction:sidi-mohamed-el-wahda"
+name = "Avenue Sidi Mohamed × Rue El Wahda"
+lat = 34.22568
+lon = -4.01129
+
+[[smart_junction]]
+id = "junction:rn29-anoual"
+name = "RN29 × Rue Anoual"
+lat = 34.21995
+lon = -4.00692
+
+[[smart_junction]]
+id = "junction:sidi-mohamed-north"
+name = "Avenue Sidi Mohamed (north crossroads)"
+lat = 34.23000
+lon = -4.00789
+
+[network]
+max_snap_m = 30.0
+# ASSUMPTION: planning capacity of one urban traffic lane, vehicles per hour. Uninterrupted lanes carry
+# ~1,800 veh/h; junctions, parking and pedestrians in a city centre roughly halve that. Used only for the
+# "capacity" shown on the map (lanes x this value). Not measured for Taza.
+lane_capacity_vph = 900
+
+[demand]
+# ASSUMPTION: city-wide vehicle trips inserted in the busiest hour. Chosen so the network is busy but not
+# gridlocked in a first test (2400 veh/h ran without teleports, 2026-12-06). Not derived from counts.
+peak_vehicles_per_hour = 2400
+seed = 2026
+min_trip_m = 800.0
+# Trips start/end more often at the network edge (city entries) than inside: randomTrips --fringe-factor.
+fringe_factor = 5.0
+# ASSUMPTION: share of the peak hour for each hour 00..23 (local time). Shape only: morning peak ~08h,
+# midday peak ~12-13h (many people go home at lunch), evening peak ~18h. Not measured.
+profile = [
+  0.05, 0.03, 0.02, 0.02, 0.03, 0.08,
+  0.30, 0.85, 1.00, 0.70, 0.55, 0.65,
+  0.90, 0.85, 0.60, 0.55, 0.65, 0.85,
+  1.00, 0.90, 0.70, 0.45, 0.25, 0.12,
+]
+
+# ASSUMPTION: share of each vehicle type in generated trips. No vehicle-mix survey for Taza was found.
+[demand.vehicle_mix]
+car = 0.60
+taxi = 0.12
+motorcycle = 0.13
+van = 0.07
+truck = 0.04
+bus = 0.04
+
+[population]
+# ESTIMATE: residents are spread over grid cells in proportion to the length of residential streets in each
+# cell. This is a proxy, not census geography.
+cell_m = 300
+
+[parking]
+# REAL: locations of car parks (OSM amenity=parking) and of destinations (markets, hospital, bus stations).
+# ASSUMED: every capacity (OSM has none for Taza), the share of trips that park, and how long they stay.
+lot_capacity = 40
+street_capacity = 20
+street_parking_at = ["marketplace", "hospital", "bus_station", "supermarket", "university"]
+share_of_car_trips = 0.35
+max_walk_m = 900
+stay_min_s = 600
+stay_max_s = 3600

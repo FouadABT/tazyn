@@ -17,12 +17,17 @@ from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
 
+from tazyn_city.live import CityLive
 from tazyn_orchestrator import run_benchmark, write_outputs
 from tazyn_orchestrator.paths import host_controller_binary, scenarios_dir
 from tazyn_sim import Scenario, load_all
 
+from .agents import router as agents_router
+from .city import router as city_router
 from .live import INJECTIONS, LiveSession
 
 log = logging.getLogger("tazyn.api")
@@ -60,8 +65,12 @@ def _scenarios() -> dict[str, Scenario]:
 async def lifespan(app: FastAPI):  # type: ignore[no-untyped-def]
     app.state.live = LiveSession()
     app.state.latest_benchmark = None
+    app.state.city = CityLive()
+    app.state.advisories = []
+    app.state.advisory_seq = 0
     yield
     await app.state.live.stop()
+    app.state.city.stop()
 
 
 app = FastAPI(title="TAZYN Core API", version=VERSION, lifespan=lifespan)
@@ -71,6 +80,13 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["content-type"],
 )
+# Only local Host headers are served: blocks DNS-rebinding pages from reaching the unauthenticated API (T-03).
+# "api" is the service name used by the nginx proxy in infrastructure/docker/compose.yaml.
+ALLOWED_HOSTS = os.environ.get("TAZYN_ALLOWED_HOSTS", "127.0.0.1,localhost,testserver,api").split(",")
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
+app.add_middleware(GZipMiddleware, minimum_size=4096)  # city map geometry is ~1.7 MB of JSON
+app.include_router(city_router)
+app.include_router(agents_router)
 
 
 @app.get("/api/health")

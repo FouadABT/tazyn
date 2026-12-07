@@ -1,6 +1,6 @@
 # Quality status
 
-**Recorded:** 2026-12-06 (UTC), working tree of the initial commit. Every row below was **executed** unless it says
+**Recorded:** 2026-12-06 (UTC), initial commit plus uncommitted phase 5–7 changes. Every row below was **executed** unless it says
 otherwise. Host results are never QNX results.
 
 **Host environment:** Windows 11 Pro 10.0.26300 x64 · clang 22.1.8 (MSVC 14.51 libs) · CMake 4.5.1 + Ninja 1.13.2 (.venv) ·
@@ -14,9 +14,9 @@ Python 3.12.6 (uv 0.9.8) · Node 22.21.0 / npm 11.1.0. **Linux environment:** Do
 | 2 | C++ unit + property tests (38 cases, 4 CTest suites) | yes | **PASS** (4/4 suites, 0 failed checks) | `ctest --test-dir build/host` | Windows, clang 22 | `artifacts/verify_test.log` |
 | 3 | C++ build + tests on Linux GCC | yes | **PASS** (4/4 suites; 38 cases, 0 failed) | `docker build -f infrastructure/docker/Dockerfile --target controller .` | Ubuntu 24.04, GCC 13.3.0 | `artifacts/verify_docker_gcc.log` |
 | 4 | QNX front-end preflight (stub headers) | yes | **PASS** (3/3 files) — *not a QNX build* | `sh edge/qnx-tests/preflight/syntax_check.sh` | Ubuntu 24.04, GCC 13.3.0 | `artifacts/verify_docker_gcc.log` |
-| 5 | **QNX 8.0 build (qcc)** | **no** | **BLOCKED** — QNX SDP 8.0 not installed | `python tools/tazyn.py qnx-build` (exit 3) | — | [QNX_VALIDATION](../qnx/QNX_VALIDATION.md) |
-| 6 | **QNX on-target tests, timing, IPC** | **no** | **BLOCKED** — no SDP, no QNX target, no Ubuntu host for QEMU | `sh edge/qnx-tests/deploy_and_test.sh <ip>` | — | [QNX_VALIDATION](../qnx/QNX_VALIDATION.md) |
-| 7 | Python tests (unit, contracts, golden, fault injection, 10 full scenario runs, realtime mode, API, Claude hooks) | yes | **PASS** — 81 passed, 0 skipped, 0 failed | `uv run pytest -rs` (via `tazyn.py test`) | Windows, Python 3.12.6 | `artifacts/verify_test.log` |
+| 5 | **QNX 8.0 build (qcc)** | yes (2026-12-06) | **PASS** — 17/17 steps with `-Werror` after two fixes (`_QNX_SOURCE`; GCC 12 libc++ false positive); binaries are QNX x86-64 ELF (`ldqnx-64.so.2`). Compile only — *not* run on QNX | `python3 tools/tazyn.py qnx-build` | WSL2 Ubuntu 24.04, QNX SDP 8.0, qcc 12.2.0 | [evidence E1/E2](../qnx/evidence/2026-12-06_qnx-build/) |
+| 6 | **QNX on-target tests, timing, IPC** | yes (2026-12-06) | **PASS** (2 runs) — 38/38 tests on QNX; SCHED_FIFO prio 30 as non-root; IPC 55–319 µs; 1244 samples, 0 misses, lateness max 3.6/5.4 ms (*virtualised*); gateway TCP; live dashboard via QNX (monitor 0 violations) | `TAZYN_QNX_USER=qnxuser sh edge/qnx-tests/deploy_and_test.sh <ip>` | QNX 8.0 QEMU quick-start image, QEMU 10.1.2 + KVM, WSL2 | [evidence E3–E9](../qnx/evidence/2026-12-06_qnx-target/) |
+| 7 | Python tests (unit, contracts, golden, fault injection, 10 full scenario runs, realtime mode, API, Claude hooks) | yes | **PASS** — 87 passed, 0 skipped, 0 failed (81 + 6 monitor tests added 2026-12-06) | `uv run pytest -rs` (via `tazyn.py test`) | Windows, Python 3.12.6 | `artifacts/verify_test.log` |
 | 8 | Python lint + format | yes | **PASS** | `uv run ruff check . && uv run ruff format --check .` | Windows | console |
 | 9 | JSON Schemas up to date | yes | **PASS** (28 schemas) | `uv run python -m tazyn_contracts.schemas --check` | Windows | console |
 | 10 | Wire protocol cross-language golden session | yes | **PASS** (C++ and Python) | part of #2 and #7 | Windows | `packages/event-schemas/wire/v1/golden_session.txt` |
@@ -29,22 +29,33 @@ Python 3.12.6 (uv 0.9.8) · Node 22.21.0 / npm 11.1.0. **Linux environment:** Do
 | 17 | Secret scan | yes | **PASS** for tracked content (1 finding: a CMake template `.pfx` inside the git-ignored `.venv`) | `gitleaks detect --no-git --source .` | Windows, gitleaks 8.30.1 | console |
 | 18 | Claude Code hooks | yes | **PASS** — 18 tests: dangerous commands blocked (exit 2), normal commands allowed, fail-open, planted fake token detected | `uv run pytest tests/tooling` | Windows | console |
 | 19 | GitHub Actions workflows | **no** (no remote yet) | NOT RUN — YAML validated locally only | — | — | `.github/workflows/` |
-| 20 | Docker compose (api + dashboard images) | **no** | NOT RUN — only the `controller` stage was built | `docker compose -f infrastructure/docker/compose.yaml up --build` | — | — |
-| 21 | Dependency audits (pip-audit, npm audit) | **no** | NOT RUN locally — runs in `security.yml` once the repo is on GitHub | — | — | — |
+| 20 | Docker compose (api + dashboard images) | yes (2026-12-06) | **PASS** — both images build; api `healthy` (controller binary present in image); dashboard `/` and `/api/health` proxy → 200; live session s2/queue-weighted streamed (ADAPTIVE, 15 accepted, 0 rejected) | `docker compose -f infrastructure/docker/compose.yaml build` / `up -d` | Docker 29.1.2 | `artifacts/verify_compose_build.log` |
+| 21 | Dependency audits (pip-audit, npm audit) | yes (2026-12-06) | **PASS** — pip-audit: no known vulnerabilities (locked deps, `--strict`); npm audit: 0 vulnerabilities | `uv export --frozen --no-hashes --no-emit-workspace -o reqs.txt` then `uvx pip-audit -r reqs.txt --strict`; `npm audit` in `apps/command-center` | Windows | console |
+| 22 | Full suite on native Linux userland | yes (2026-12-06) | **PASS** — CTest 4/4, pytest 81 passed, vitest 3/3, QNX preflight 3/3; QNX on-target BLOCKED | `python3 tools/tazyn.py test` | WSL2 Ubuntu 24.04.5, GCC 13.3.0, Python 3.12.3, Node 22.23.5 | `artifacts/verify_wsl_ubuntu_test.log` |
+| 23 | QNX lab host (QEMU + KVM) | yes (2026-12-06) | **READY** — QEMU 10.1.2 (official flags), `info kvm` → enabled, `virbr0` up via libvirt. *Not QNX evidence.* | `infrastructure/scripts/setup_qnx_lab_host.sh` | WSL2 Ubuntu 24.04 | `artifacts/setup_qnx_lab_host.log` |
+| 24 | City twin + agents (Python) | yes (2026-12-07) | **PASS** — 24 tests: city config, full Taza network build, vehicle mix, parking guidance, signs (mapped vs suggested), population total, city API routes, MCP tools and the advisory-only boundary | `uv run pytest packages/city-twin/tests services/city-api/tests services/city-agents/tests` | Windows, SUMO 1.29.0 | console |
+| 25 | MCP server over stdio | yes (2026-12-07) | **PASS** — 8 tools listed and called through the protocol against the live API | `GET /api/agents/tools` + stdio client | Windows, mcp 2.3.0 | console |
+| 26 | **Claude agent answering a question** | **no** | **BLOCKED** — no Anthropic API key available to the API process | `POST /api/agents/ask` | — | — |
+| 27 | Dashboard tests after city/agent UI | yes (2026-12-07) | **PASS** — 10/10, typecheck and lint clean | `npx vitest run` (uppercase path) | Windows | console |
 
 ## Known open issues (not regressions; tracked in docs)
 
 - No authentication on API (T-03) or gateway (T-01); any local QNX process may command `tazyn_controller`.
 - Emergency requests have no replay protection beyond TTL; fault injection is enabled in the demo configuration.
 - Adaptive strategy is slightly worse than fixed-time under balanced demand (s1) and in s4 (modeled).
-- `TAZYN_QNX_GATEWAY` live path is implemented but unverified against a real QNX target.
+- QNX timing figures come from a virtual target (QEMU/KVM inside WSL2 on Hyper-V); they show the loop meets its
+  25 ms budget there, not real-time performance on hardware.
+- City twin: the five smart junctions still run SUMO placeholder signal programs; the TAZYN/QNX controller bridge is not built.
+- Dashboard: speed slider shows ×4 during realtime (QNX) sessions that run at 1×; QNX `STATS` not displayed.
+- QNX reply path (`controller_qnx.cpp`, reply assembly): `put()` relies on the 96-byte reserve and on `handle()` never
+  returning an empty vector, without its own bounds check or assertion; no test covers `EVENTS_TRUNCATED` or the gateway
+  PARSE reply (safety review 2026-12-06, low severity, pre-existing).
 - Open items are listed in [SAFETY_BOUNDARIES](../safety/SAFETY_BOUNDARIES.md), [THREAT_MODEL](../safety/THREAT_MODEL.md)
   and [HAZARD_REGISTER](../safety/HAZARD_REGISTER.md).
 
 ## Next actions
 
-1. **Unblock QNX (critical path):** myQNX account → free SDP 8.0 licence → Ubuntu 22.04/24.04 x86_64 host → SDP + QSTI-QEMU
-   image → `python tools/tazyn.py qnx-build` → `qnx-deploy <ip>` → record evidence in QNX_VALIDATION.md.
-2. **Read the Devpost rules manually** and update the submission checklist; confirm deadline, category and video rules.
-3. **Live QNX demo path:** run the dashboard with `TAZYN_QNX_GATEWAY=<ip>:7300`, verify provenance shows `qnx-controller`,
-   capture STATS (deadline misses, lateness histogram) and IPC round-trip times for the video.
+1. **Read the Devpost rules manually** and update the submission checklist; confirm deadline, category and video rules.
+2. **Demo polish for the video:** show QNX `STATS` (deadline misses, lateness histogram) on the dashboard; fix the speed
+   slider for realtime sessions; then record the < 3 min video on the QNX path (fresh controller before the session).
+3. **Publish:** set the real git identity, approve the GitHub account/repository, push, and let CI run.

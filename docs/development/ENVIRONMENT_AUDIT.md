@@ -10,8 +10,8 @@ repository will be public. Re-run at any time with `python tools/tazyn.py doctor
 |---|---|---|
 | Host development (C++, Python, Node, Docker) | **Ready** | Portable controller, simulator, optimizer, API and dashboard build and run locally. |
 | QNX SDP 8.0 | **Not installed — BLOCKED** | No `qcc`, no `QNX_HOST`/`QNX_TARGET`. QNX builds cannot run here until the SDP is installed under a myQNX licence. |
-| QEMU | **Not installed** | The QNX QEMU quick-start target image cannot be launched on this machine today. |
-| Ubuntu host for the QNX QEMU image | **Not available** | The official QSTI-QEMU guide documents Ubuntu 22.04/24.04 hosts; this machine is Windows 11 with only the `docker-desktop` WSL distribution. |
+| QEMU | **Installed 2026-12-06** (10.1.2 from source, in WSL2 Ubuntu 24.04) — see §8 | KVM acceleration verified; the QNX image itself is not installed (needs SDP/licence). |
+| Ubuntu host for the QNX QEMU image | **WSL2 Ubuntu 24.04 prepared 2026-12-06** — see §8 | Official guide documents Ubuntu 22.04/24.04 hosts; running the QSTI image under WSL2 is **not documented by QNX and still unverified**. A native Ubuntu machine remains the fallback. |
 | GitHub CLI (`gh`) | **Not installed** | Remote repository creation must be done by the maintainer (see [GITHUB_SETUP.md](GITHUB_SETUP.md)). |
 | Git identity | **Not configured globally** | Commits need a repository-local identity (see §6). |
 
@@ -67,7 +67,7 @@ Findings:
 | SDP installed (`~/qnx800`, `C:\qnx*`, `QNX_HOST`, `QNX_TARGET`, `qcc`) | **None found** |
 | QNX licence present | Not checked beyond the absence of an SDP; no credentials were read |
 | Can QNX be built here today? | **No — BLOCKED** (SDP absent) |
-| Can the official QEMU target run here today? | **No** — no QEMU, no Ubuntu host; Windows/WSL2 is not the documented host for the QSTI image |
+| Can the official QEMU target run here today? | **No** — no QEMU, no Ubuntu host; Windows/WSL2 is not the documented host for the QSTI image *(superseded 2026-12-06: QEMU 10.1.2 + KVM now in WSL2 Ubuntu, §8; the image itself is still missing)* |
 | Recommended route | Install SDP 8.0 on a native **Ubuntu 22.04/24.04 x86_64** machine (or dual boot) for both cross-compilation and the QEMU target; Windows can host the SDP toolchain for cross-compilation only (unverified for QSTI) |
 
 No QNX SDK files, images or licences were downloaded or placed in the repository.
@@ -99,3 +99,25 @@ Claude Code documentation consulted (code.claude.com/docs/en/): sub-agents, skil
    QEMU target → `edge/qnx-tests/deploy_and_test.sh` → evidence in [docs/qnx/QNX_VALIDATION.md](../qnx/QNX_VALIDATION.md).
 3. Read the official Devpost rules manually (automated access was refused) and update
    [docs/hackathon/SUBMISSION_CHECKLIST.md](../hackathon/SUBMISSION_CHECKLIST.md).
+
+## 8. Update 2026-12-06 — Linux lab host in WSL2
+
+Installed at the maintainer's request ("install all what you need"). Everything is reversible:
+`wsl --unregister Ubuntu-24.04` removes the distribution and all of the below.
+
+| Item | Result (executed) |
+|---|---|
+| Distribution | `Ubuntu-24.04` (24.04.5 LTS) via `wsl --install -d Ubuntu-24.04 --no-launch --web-download`; kernel 6.6.87.2-microsoft-standard-WSL2; 22 vCPU, 15 GiB RAM visible |
+| `/etc/wsl.conf` | `systemd=true`, default user = a normal user (member of `sudo`, `kvm`; **no password set** — set it yourself with `wsl -d Ubuntu-24.04 -u root passwd <user>`), `appendWindowsPath=false` so Windows `node`/`uv`/`python` never shadow Linux tools |
+| Nested virtualization | `/dev/kvm` present; `qemu-system-x86_64 -accel kvm` → monitor `info kvm` = **"kvm support: enabled"** |
+| Lab host packages | [`infrastructure/scripts/setup_qnx_lab_host.sh`](../../infrastructure/scripts/setup_qnx_lab_host.sh) (log: `artifacts/setup_qnx_lab_host.log`): official 24.04 apt list (minus `sphinx`), QEMU **10.1.2** built from source with the official flags (`KVM YES`, `SDL YES 2.30.0`, `OpenGL YES`, `VirGL YES 1.0.0`, `slirp YES`), tarball sha256 `9d75f331…3f11479`; `/etc/qemu/bridge.conf` = `allow virbr0` (+ `/usr/local/etc/qemu` symlink); libvirt `default` network active/autostart → `virbr0` 192.168.122.1/24 |
+| Deliberately **not** done | LunarG Vulkan SDK repo, kisak-mesa PPA, `apt upgrade`, virglrenderer 1.1.1 source build (graphics acceleration only; the official page says the default 720p/no-Vulkan run works without them); setuid on `qemu-bridge-helper` at first — later applied with QNX's own `mkqnximage/qemu/net.sh`, which QNX's `check-net` requires (lab distribution only) |
+| Linux toolchain | GCC 13.3.0, CMake 3.28.3 (system) / 4.5.1 (venv), Ninja, Python 3.12.3, uv 0.13.13 (pipx), Node v22.23.5 (official nodejs.org tarball, SHA-256 verified, user-local) |
+| Repository | clone of the local repository in the Linux home (`~/tazyn`) — the place to run `qnx-build`/`qnx-deploy` |
+| `tazyn.py doctor` (Linux) | PASS for host prerequisites; `/dev/kvm` OK; `qemu-system-x86_64` OK; **QNX SDP BLOCKED** |
+| `tazyn.py test` (Linux) | **PASS**: CTest 4/4, pytest 81 passed, vitest 3/3; QNX on-target BLOCKED (`artifacts/verify_wsl_ubuntu_test.log`) |
+| `tazyn.py qnx-build` (Linux) | exit 3 **BLOCKED** (no SDP) — expected |
+
+Still needs the maintainer (cannot be automated: personal account + licence acceptance): myQNX account → free
+non-commercial SDP 8.0 licence → QNX Software Center **for Linux** installed inside the WSL distribution → SDP 8.0 +
+`com.qnx.qnx800.quickstart.qemu`. Steps: [QNX_SETUP.md](../qnx/QNX_SETUP.md#3-install-sdp-80).

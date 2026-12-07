@@ -6,9 +6,25 @@ This uses the official **QNX Everywhere QEMU quick-start target image (QSTI)**. 
 - QEMU getting started:
   <https://www.qnx.com/developers/docs/qnxeverywhere/com.qnx.doc.target_images/topic/qsti_qemu/getting_started.html>
 
-> **Status (2026-12-06): not done.** QEMU and SDP are not installed on the project's dev
-> machine, which runs Windows. The steps below come from the official page. Nothing has
-> been run yet. **Do not assume host-to-guest networking works. Verify it.**
+> **Status (2026-12-06): working under WSL2.** The quick-start image boots under QEMU 10.1.2 +
+> KVM inside WSL2 Ubuntu 24.04 (not an officially documented host, but verified here), gets a
+> DHCP address on `virbr0` and runs the full TAZYN on-target suite — evidence E3–E9 in
+> [QNX_VALIDATION.md](QNX_VALIDATION.md). Host prepared with
+> [`setup_qnx_lab_host.sh`](../../infrastructure/scripts/setup_qnx_lab_host.sh).
+>
+> **Quick start (as run on 2026-12-06), from the WSL shell:**
+> ```bash
+> source ~/qnx800/qnxsdp-env.sh
+> cd ~/qnx800/images/qemu/qemu            # created by unpack_qemu_image.sh
+> MKQNXIMAGE_NOPROMPT=1 mkqnximage --run=-h   # headless; serial log in output/qemu.out
+> virsh -c qemu:///system net-dhcp-leases default   # guest IP (mkqnximage --getip hung here)
+> ssh qnxuser@<guest-ip>                  # password qnxuser; root/root is refused
+> cd ~/tazyn && TAZYN_QNX_USER=qnxuser python3 tools/tazyn.py qnx-deploy <guest-ip>
+> mkqnximage --stop                       # from the same directory
+> ```
+> Notes: the unpacked `output/disk-qemu` is a 48 GB raw file; `fallocate --dig-holes` made it
+> 4.9 GB on disk without changing its content. QNX's `check-net` requires `qemu-bridge-helper`
+> to be setuid root; its own `qemu/net.sh` sets that (run once as root).
 
 ## 1. Host
 
@@ -61,8 +77,8 @@ mkqnximage --getip    # prints the guest IP
 ```
 
 - Target architecture: **x86_64**, which matches `build/qnx-x86_64`.
-- Login: the docs mention **`root` / `root`** in a VM context (additional specs page).
-  *Verify* this on your image.
+- Login (verified 2026-12-06 on the 20260902 image): **`qnxuser` / `qnxuser`** over SSH (member of
+  `sudo`). `root`/`root` is refused over SSH. Users come from `OPT_USERS` in `local/options`.
 - Exit the VM with **Ctrl+A** then **x**, or `mkqnximage --stop`.
 
 Check SSH/SCP from the host (the deploy script needs both):
@@ -117,6 +133,12 @@ TAZYN_QNX_GATEWAY=<guest-ip>:7300 uv run python -m tazyn_api
 
 With a realtime controller clock the session runs at speed 1.
 
+**WSL2 note.** `virbr0` lives inside the WSL distribution, so the guest IP (192.168.122.x) is
+reachable from WSL but not from Windows. Run the API *inside WSL* (`cd ~/tazyn && TAZYN_QNX_GATEWAY=…
+uv run python -m tazyn_api`); WSL2 forwards its `127.0.0.1:8000` to Windows, so the dashboard on
+Windows (dashboard only: `cd apps/command-center && npm run dev`; do **not** use `tazyn.py dev`, which
+starts a second API on the same port) keeps working at `http://127.0.0.1:5310`. Verify this.
+
 The gateway has **no authentication or encryption**. Only use it on the isolated
 host-to-guest bridge, never on a shared or public network.
 
@@ -126,9 +148,12 @@ host-to-guest bridge, never on a shared or public network.
 |---|---|
 | `mkqnximage: command not found` | SDP environment not sourced in this shell. |
 | VM very slow or fails to start | `/dev/kvm` missing (`doctor` warns). Enable virtualization in the BIOS and check KVM permissions. |
-| QEMU bridge-helper / ACL errors at start | `/etc/qemu/bridge.conf` missing `allow virbr0`, or `virbr0` does not exist. |
+| QEMU bridge-helper / ACL errors at start | `/etc/qemu/bridge.conf` missing `allow virbr0`, or `virbr0` does not exist (`virsh net-start default`). |
+| `failed to create tun device: Operation not permitted` (non-root) | QEMU built from source installs `/usr/local/libexec/qemu-bridge-helper` **without** setuid. Either run `mkqnximage --run` with `sudo -E`, or (your decision; it lets local users attach taps to `virbr0`) `sudo chmod u+s /usr/local/libexec/qemu-bridge-helper`. The setup script does neither. |
 | `mkqnximage --getip` prints nothing | Guest not fully booted, or the bridge/DHCP is not working. Wait, then check the bridge. |
-| `ssh` refused / times out | Check the IP, that sshd is running on the image, and the login (`root`/`root` is *to verify*). |
+| `ssh` refused / times out | Check the IP, that sshd is running on the image, and the login (`qnxuser`/`qnxuser`; `root`/`root` is refused). |
+| No DHCP lease; `tcpdump -i virbr0` silent; no `dnsmasq` process | libvirt autostart failed after a WSL restart ("Network is already in use by interface virbr0"). As root: `mkqnximage --stop`, `virsh net-destroy default`, `ip link del virbr0`, `virsh net-start default`, then boot again. |
+| Live session reports `deterministic_startup: NOT OBSERVED` | The session attached to an already-running controller. Restart `tazyn-controller` (and the gateway) right before starting the session. |
 | `nc` to 7300 refused | Gateway bound to `127.0.0.1` (default). Restart it with `--bind <guest-ip>`. |
 | `ERR v=1 code=CONTROLLER_UNREACHABLE` | Gateway up but `tazyn-controller` not running, or `name_open("tazyn_controller")` failed. Check `controller.log`. |
 | Controller exits with code 4 | `name_attach` failed. The message names the errno. Check permissions (`PROCMGR_AID_PUBLIC_CHANNEL`). |

@@ -1,0 +1,121 @@
+{
+  "captured": "2026-12-06 (UTC), API in WSL2 with TAZYN_QNX_GATEWAY=<guest-ip>:7300, fresh QNX controller",
+  "health": {
+    "status": "ok",
+    "version": "0.1.0",
+    "host_controller_binary": "~/tazyn/build/host/tazyn-controller-host",
+    "host_controller_available": true,
+    "qnx_controller_connected": true,
+    "qnx_gateway_configured": true,
+    "live_session": {
+      "running": true,
+      "finished": false
+    },
+    "fault_injection_enabled": true
+  },
+  "state_excerpt": {
+    "t_ms": 114721,
+    "scenario": {
+      "id": "s2-unequal-demand",
+      "title": "Unequal demand (heavy eastbound approach)",
+      "seed": 2002
+    },
+    "strategy": "queue-weighted",
+    "source": {
+      "data": "simulation",
+      "controller": "qnx-controller",
+      "controller_impl": "tazyn-gateway",
+      "clock": "realtime",
+      "field_equipment": "none (simulated outputs only)"
+    },
+    "signal": {
+      "state": "EW_GREEN",
+      "mode": "ADAPTIVE",
+      "ns": "R",
+      "ew": "G",
+      "elapsed": "34169",
+      "green": "47000",
+      "plan_ns": "15000",
+      "plan_ew": "24000",
+      "cycle": "2",
+      "preempt": "none",
+      "contact_age": "503",
+      "accepted": "16",
+      "rejected": "0",
+      "fallbacks": "0",
+      "fault": "none",
+      "late": "0",
+      "dropped": "0"
+    },
+    "safety": {
+      "checks": 222,
+      "violations": 0,
+      "faults": 0,
+      "last_violation": null
+    },
+    "metrics": {
+      "vehicles_departed": 39,
+      "avg_delay_s": 14.68,
+      "max_delay_s": 39.5,
+      "mean_queue_total_veh": 6.26,
+      "max_queue_approach_veh": 8
+    }
+  },
+  "last_decisions": [
+    {
+      "t_ms": 104133,
+      "kind": "recommendation",
+      "command_id": "qu-12",
+      "verdict": "ACCEPTED",
+      "code": "NONE",
+      "detail": "applies_from_next_green",
+      "reason": "qw|NS:q3:d8.4:need19s|EW:q1:d15.1:need32s",
+      "green_ns_ms": 19000,
+      "green_ew_ms": 32000
+    },
+    {
+      "t_ms": 106651,
+      "kind": "recommendation",
+      "command_id": "qu-13",
+      "verdict": "ACCEPTED",
+      "code": "NONE",
+      "detail": "applies_from_next_green",
+      "reason": "qw|NS:q3:d7.7:need17s|EW:q0:d12.7:need27s",
+      "green_ns_ms": 17000,
+      "green_ew_ms": 27000
+    },
+    {
+      "t_ms": 109173,
+      "kind": "recommendation",
+      "command_id": "qu-14",
+      "verdict": "ACCEPTED",
+      "code": "NONE",
+      "detail": "applies_from_next_green",
+      "reason": "qw|NS:q3:d7.1:need16s|EW:q0:d11.6:need25s",
+      "green_ns_ms": 16000,
+      "green_ew_ms": 25000
+    },
+    {
+      "t_ms": 111694,
+      "kind": "recommendation",
+      "command_id": "qu-15",
+      "verdict": "ACCEPTED",
+      "code": "NONE",
+      "detail": "applies_from_next_green",
+      "reason": "qw|NS:q3:d6.7:need15s|EW:q0:d11.2:need24s",
+      "green_ns_ms": 15000,
+      "green_ew_ms": 24000
+    },
+    {
+      "t_ms": 114216,
+      "kind": "recommendation",
+      "command_id": "qu-16",
+      "verdict": "ACCEPTED",
+      "code": "NONE",
+      "detail": "applies_from_next_green",
+      "reason": "qw|NS:q3:d6.5:need15s|EW:q0:d11.1:need24s",
+      "green_ns_ms": 15000,
+      "green_ew_ms": 24000
+    }
+  ]
+}

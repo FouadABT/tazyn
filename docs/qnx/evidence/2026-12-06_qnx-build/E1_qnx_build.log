@@ -1,0 +1,168 @@
+# E1 — QNX SDP 8.0 cross-build of edge/qnx-controller
+date_utc: 2026-12-06T17:46:58Z
+host: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 / Ubuntu 24.04.5 LTS (WSL2)
+source: commit 2ac57c7 + uncommitted working-tree changes (CMakeLists _QNX_SOURCE, append() fixes)
+QNX_HOST=~/qnx800/host/linux/x86_64
+QNX_TARGET=~/qnx800/target/qnx
+--- qcc -V
+cc: targets available in ~/qnx800/host/linux/x86_64/etc/qcc:
+	12.2.0,gcc_ntox86_64_cxx
+	12.2.0,gcc_ntoaarch64le
+	12.2.0,gcc_ntox86_64_gpp
+	12.2.0,gcc_ntox86_64	(default)
+	12.2.0,gcc_ntoaarch64le_cxx
+	12.2.0,gcc_ntoaarch64le_gpp
+--- sdp version files
+--- python3 tools/tazyn.py qnx-build (clean build dir)
+  $ cmake -S ~/tazyn/edge/qnx-controller -B ~/tazyn/build/qnx-x86_64 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=~/tazyn/edge/qnx-controller/cmake/qnx-x86_64.cmake
+-- The CXX compiler identification is QCC 12.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: ~/qnx800/host/linux/x86_64/usr/bin/q++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (0.5s)
+-- Generating done (0.0s)
+-- Build files have been written to: ~/tazyn/build/qnx-x86_64
+  $ cmake --build ~/tazyn/build/qnx-x86_64
+[1/17] Building CXX object CMakeFiles/tazyn_controller_core.dir/src/types.cpp.o
+[2/17] Building CXX object CMakeFiles/tazyn_controller_tests.dir/tests/test_main.cpp.o
+[3/17] Building CXX object CMakeFiles/tazyn-ctl.dir/qnx/ctl_qnx.cpp.o
+[4/17] Building CXX object CMakeFiles/tazyn-gateway.dir/qnx/gateway_qnx.cpp.o
+[5/17] Building CXX object CMakeFiles/tazyn_controller_tests.dir/tests/test_config.cpp.o
+[6/17] Building CXX object CMakeFiles/tazyn-controller.dir/qnx/controller_qnx.cpp.o
+[7/17] Building CXX object CMakeFiles/tazyn_controller_core.dir/src/config.cpp.o
+[8/17] Building CXX object CMakeFiles/tazyn_controller_core.dir/src/state_machine.cpp.o
+[9/17] Building CXX object CMakeFiles/tazyn_controller_core.dir/src/wire.cpp.o
+[10/17] Linking CXX static library libtazyn_controller_core.a
+[11/17] Linking CXX executable tazyn-ctl
+[12/17] Linking CXX executable tazyn-controller
+[13/17] Linking CXX executable tazyn-gateway
+[14/17] Building CXX object CMakeFiles/tazyn_controller_tests.dir/tests/test_wire.cpp.o
+In file included from ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy_move_common.h:18,
+                 from ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy.h:12,
+                 from ~/qnx800/target/qnx/usr/include/c++/v1/__memory/uninitialized_algorithms.h:13,
+                 from ~/qnx800/target/qnx/usr/include/c++/v1/__memory/shared_ptr.h:32,
+                 from ~/qnx800/target/qnx/usr/include/c++/v1/__locale:15,
+                 from ~/qnx800/target/qnx/usr/include/c++/v1/fstream:194,
+                 from ~/tazyn/edge/qnx-controller/tests/test_wire.cpp:5:
+In function 'constexpr _Tp* std::__2::__constexpr_memmove(_Tp*, _Up*, __element_count) [with _Tp = char; _Up = const char; typename enable_if<__is_always_bitcastable<_Up, _Tp>::value, int>::type <anonymous> = 0]',
+    inlined from 'constexpr std::__2::pair<_In*, _Out*> std::__2::__copy_trivial_impl(_In*, _In*, _Out*) [with _In = const char; _Out = char]' at ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy_move_common.h:66:27,
+    inlined from 'constexpr std::__2::pair<_In*, _Out*> std::__2::__copy_trivial::operator()(_In*, _In*, _Out*) const [with _In = const char; _Out = char; typename std::__2::enable_if<std::__2::__can_lower_copy_assignment_to_memmove<_From, _To>::value, int>::type <anonymous> = 0]' at ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy.h:104:36,
+    inlined from 'constexpr std::__2::pair<_InIter, _OutIter> std::__2::__unwrap_and_dispatch(_InIter, _Sent, _OutIter) [with _Algorithm = __overload<__copy_loop<_ClassicAlgPolicy>, __copy_trivial>; _InIter = const char*; _Sent = const char*; _OutIter = char*; typename enable_if<__can_rewrap<_InIter, _Sent, _OutIter>::value, int>::type <anonymous> = 0]' at ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy_move_common.h:109:31,
+    inlined from 'constexpr std::__2::pair<_InIter, _OutIter> std::__2::__dispatch_copy_or_move(_InIter, _Sent, _OutIter) [with _AlgPolicy = _ClassicAlgPolicy; _NaiveAlgorithm = __copy_loop<_ClassicAlgPolicy>; _OptimizedAlgorithm = __copy_trivial; _InIter = const char*; _Sent = const char*; _OutIter = char*]' at ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy_move_common.h:133:48,
+    inlined from 'constexpr std::__2::pair<_InIter, _OutIter> std::__2::__copy(_InIter, _Sent, _OutIter) [with <template-parameter-1-1> = _ClassicAlgPolicy; _InIter = const char*; _Sent = const char*; _OutIter = char*]' at ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy.h:111:91,
+    inlined from 'constexpr _OutputIterator std::__2::copy(_InputIterator, _InputIterator, _OutputIterator) [with _InputIterator = const char*; _OutputIterator = char*]' at ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy.h:118:40,
+    inlined from 'constexpr _OutputIterator std::__2::copy_n(_InputIterator, _Size, _OutputIterator) [with _InputIterator = const char*; _Size = long unsigned int; _OutputIterator = char*; typename enable_if<__has_iterator_category_convertible_to<_Tp, random_access_iterator_tag>::value, int>::type <anonymous> = 0]' at ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy_n.h:55:19,
+    inlined from 'static constexpr std::__2::char_traits<char>::char_type* std::__2::char_traits<char>::copy(char_type*, const char_type*, size_t)' at ~/qnx800/target/qnx/usr/include/c++/v1/__string/char_traits.h:250:16,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator> std::__2::operator+(const _CharT*, const basic_string<_CharT, _Traits, _Allocator>&) [with _CharT = char; _Traits = char_traits<char>; _Allocator = allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:3891:16,
+    inlined from 'void test_wire_golden_session_matches()' at ~/tazyn/edge/qnx-controller/tests/test_wire.cpp:87:64:
+~/qnx800/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memcpy(void*, const void*, long unsigned int)' forming offset [24, 26] is out of the bounds [0, 24] of object '<anonymous>' with type 'std::__2::basic_string<char>' [-Warray-bounds]
+  212 |     ::__builtin_memmove(__dest, __src, (__count - 1) * sizeof(_Tp) + __libcpp_datasizeof<_Tp>::value);
+      |     ~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~/tazyn/edge/qnx-controller/tests/test_wire.cpp: In function 'void test_wire_golden_session_matches()':
+~/tazyn/edge/qnx-controller/tests/test_wire.cpp:87:66: note: '<anonymous>' declared here
+   87 |     tt::fail(__FILE__, __LINE__, "golden fixture not found: '" + path + "' (set TAZYN_GOLDEN)");
+      |                                                                  ^~~~
+In function 'constexpr _Tp* std::__2::__constexpr_memmove(_Tp*, _Up*, __element_count) [with _Tp = char; _Up = const char; typename enable_if<__is_always_bitcastable<_Up, _Tp>::value, int>::type <anonymous> = 0]',
+    inlined from 'constexpr std::__2::pair<_In*, _Out*> std::__2::__copy_trivial_impl(_In*, _In*, _Out*) [with _In = const char; _Out = char]' at ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy_move_common.h:66:27,
+    inlined from 'constexpr std::__2::pair<_In*, _Out*> std::__2::__copy_trivial::operator()(_In*, _In*, _Out*) const [with _In = const char; _Out = char; typename std::__2::enable_if<std::__2::__can_lower_copy_assignment_to_memmove<_From, _To>::value, int>::type <anonymous> = 0]' at ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy.h:104:36,
+    inlined from 'constexpr std::__2::pair<_InIter, _OutIter> std::__2::__unwrap_and_dispatch(_InIter, _Sent, _OutIter) [with _Algorithm = __overload<__copy_loop<_ClassicAlgPolicy>, __copy_trivial>; _InIter = const char*; _Sent = const char*; _OutIter = char*; typename enable_if<__can_rewrap<_InIter, _Sent, _OutIter>::value, int>::type <anonymous> = 0]' at ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy_move_common.h:109:31,
+    inlined from 'constexpr std::__2::pair<_InIter, _OutIter> std::__2::__dispatch_copy_or_move(_InIter, _Sent, _OutIter) [with _AlgPolicy = _ClassicAlgPolicy; _NaiveAlgorithm = __copy_loop<_ClassicAlgPolicy>; _OptimizedAlgorithm = __copy_trivial; _InIter = const char*; _Sent = const char*; _OutIter = char*]' at ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy_move_common.h:133:48,
+    inlined from 'constexpr std::__2::pair<_InIter, _OutIter> std::__2::__copy(_InIter, _Sent, _OutIter) [with <template-parameter-1-1> = _ClassicAlgPolicy; _InIter = const char*; _Sent = const char*; _OutIter = char*]' at ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy.h:111:91,
+    inlined from 'constexpr _OutputIterator std::__2::copy(_InputIterator, _InputIterator, _OutputIterator) [with _InputIterator = const char*; _OutputIterator = char*]' at ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy.h:118:40,
+    inlined from 'constexpr _OutputIterator std::__2::copy_n(_InputIterator, _Size, _OutputIterator) [with _InputIterator = const char*; _Size = long unsigned int; _OutputIterator = char*; typename enable_if<__has_iterator_category_convertible_to<_Tp, random_access_iterator_tag>::value, int>::type <anonymous> = 0]' at ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy_n.h:55:19,
+    inlined from 'static constexpr std::__2::char_traits<char>::char_type* std::__2::char_traits<char>::copy(char_type*, const char_type*, size_t)' at ~/qnx800/target/qnx/usr/include/c++/v1/__string/char_traits.h:250:16,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator> std::__2::operator+(const _CharT*, const basic_string<_CharT, _Traits, _Allocator>&) [with _CharT = char; _Traits = char_traits<char>; _Allocator = allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:3891:16,
+    inlined from 'void test_wire_golden_session_matches()' at ~/tazyn/edge/qnx-controller/tests/test_wire.cpp:104:97:
+~/qnx800/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memcpy(void*, const void*, long unsigned int)' forming offset [24, 26] is out of the bounds [0, 24] of object '<anonymous>' with type 'std::__2::basic_string<char>' [-Warray-bounds]
+  212 |     ::__builtin_memmove(__dest, __src, (__count - 1) * sizeof(_Tp) + __libcpp_datasizeof<_Tp>::value);
+      |     ~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~/tazyn/edge/qnx-controller/tests/test_wire.cpp: In function 'void test_wire_golden_session_matches()':
+~/tazyn/edge/qnx-controller/tests/test_wire.cpp:104:99: note: '<anonymous>' declared here
+  104 |         if (!parse(o, parsed, perr)) tt::fail(__FILE__, __LINE__, "outbound line violates v1 (" + perr + "): " + o);
+      |                                                                                                   ^~~~
+[15/17] Building CXX object CMakeFiles/tazyn_controller_tests.dir/tests/test_safety_properties.cpp.o
+In file included from ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy_move_common.h:18,
+                 from ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy.h:12,
+                 from ~/qnx800/target/qnx/usr/include/c++/v1/algorithm:1794,
+                 from ~/tazyn/edge/qnx-controller/tests/test_safety_properties.cpp:5:
+In function 'constexpr _Tp* std::__2::__constexpr_memmove(_Tp*, _Up*, __element_count) [with _Tp = char; _Up = const char; typename enable_if<__is_always_bitcastable<_Up, _Tp>::value, int>::type <anonymous> = 0]',
+    inlined from 'static constexpr std::__2::char_traits<char>::char_type* std::__2::char_traits<char>::move(char_type*, const char_type*, size_t)' at ~/qnx800/target/qnx/usr/include/c++/v1/__string/char_traits.h:243:36,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator>& std::__2::basic_string<_CharT, _Traits, _Allocator>::insert(size_type, const value_type*, size_type) [with _CharT = char; _Traits = std::__2::char_traits<char>; _Allocator = std::__2::allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:2869:24,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator>& std::__2::basic_string<_CharT, _Traits, _Allocator>::insert(size_type, const value_type*) [with _CharT = char; _Traits = std::__2::char_traits<char>; _Allocator = std::__2::allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:2968:16,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator> std::__2::operator+(const _CharT*, basic_string<_CharT, _Traits, _Allocator>&&) [with _CharT = char; _Traits = char_traits<char>; _Allocator = allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:3966:32,
+    inlined from 'std::__2::vector<tracecheck::Violation> tracecheck::check_transitions(const std::__2::vector<tazyn::controller::AuditEvent>&, const tazyn::controller::TimingConfig&, tazyn::controller::Millis)' at ~/tazyn/edge/qnx-controller/tests/trace_checker.hpp:88:1:
+~/qnx800/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memcpy(void*, const void*, long unsigned int)' forming offset [26, 49] is out of the bounds [0, 26] [-Warray-bounds]
+  212 |     ::__builtin_memmove(__dest, __src, (__count - 1) * sizeof(_Tp) + __libcpp_datasizeof<_Tp>::value);
+      |     ~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In function 'constexpr _Tp* std::__2::__constexpr_memmove(_Tp*, _Up*, __element_count) [with _Tp = char; _Up = const char; typename enable_if<__is_always_bitcastable<_Up, _Tp>::value, int>::type <anonymous> = 0]',
+    inlined from 'static constexpr std::__2::char_traits<char>::char_type* std::__2::char_traits<char>::move(char_type*, const char_type*, size_t)' at ~/qnx800/target/qnx/usr/include/c++/v1/__string/char_traits.h:243:36,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator>& std::__2::basic_string<_CharT, _Traits, _Allocator>::insert(size_type, const value_type*, size_type) [with _CharT = char; _Traits = std::__2::char_traits<char>; _Allocator = std::__2::allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:2867:26,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator>& std::__2::basic_string<_CharT, _Traits, _Allocator>::insert(size_type, const value_type*) [with _CharT = char; _Traits = std::__2::char_traits<char>; _Allocator = std::__2::allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:2968:16,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator> std::__2::operator+(const _CharT*, basic_string<_CharT, _Traits, _Allocator>&&) [with _CharT = char; _Traits = char_traits<char>; _Allocator = allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:3966:32,
+    inlined from 'std::__2::vector<tracecheck::Violation> tracecheck::check_transitions(const std::__2::vector<tazyn::controller::AuditEvent>&, const tazyn::controller::TimingConfig&, tazyn::controller::Millis)' at ~/tazyn/edge/qnx-controller/tests/trace_checker.hpp:88:1:
+~/qnx800/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memmove(void*, const void*, long unsigned int)' offset 25 is out of the bounds [0, 24] of object '<anonymous>' with type 'std::__2::string' {aka 'std::__2::basic_string<char>'} [-Warray-bounds]
+  212 |     ::__builtin_memmove(__dest, __src, (__count - 1) * sizeof(_Tp) + __libcpp_datasizeof<_Tp>::value);
+      |     ~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from ~/tazyn/edge/qnx-controller/tests/test_safety_properties.cpp:10:
+~/tazyn/edge/qnx-controller/tests/trace_checker.hpp: In function 'std::__2::vector<tracecheck::Violation> tracecheck::check_transitions(const std::__2::vector<tazyn::controller::AuditEvent>&, const tazyn::controller::TimingConfig&, tazyn::controller::Millis)':
+~/tazyn/edge/qnx-controller/tests/trace_checker.hpp:73:73: note: '<anonymous>' declared here
+   73 |           v.push_back({e.t, "startup all-red duration " + std::to_string(d)});
+      |                                                           ~~~~~~~~~~~~~~^~~
+In function 'constexpr _Tp* std::__2::__constexpr_memmove(_Tp*, _Up*, __element_count) [with _Tp = char; _Up = const char; typename enable_if<__is_always_bitcastable<_Up, _Tp>::value, int>::type <anonymous> = 0]',
+    inlined from 'static constexpr std::__2::char_traits<char>::char_type* std::__2::char_traits<char>::move(char_type*, const char_type*, size_t)' at ~/qnx800/target/qnx/usr/include/c++/v1/__string/char_traits.h:243:36,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator>& std::__2::basic_string<_CharT, _Traits, _Allocator>::insert(size_type, const value_type*, size_type) [with _CharT = char; _Traits = std::__2::char_traits<char>; _Allocator = std::__2::allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:2869:24,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator>& std::__2::basic_string<_CharT, _Traits, _Allocator>::insert(size_type, const value_type*) [with _CharT = char; _Traits = std::__2::char_traits<char>; _Allocator = std::__2::allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:2968:16,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator> std::__2::operator+(const _CharT*, basic_string<_CharT, _Traits, _Allocator>&&) [with _CharT = char; _Traits = char_traits<char>; _Allocator = allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:3966:32,
+    inlined from 'std::__2::vector<tracecheck::Violation> tracecheck::check_transitions(const std::__2::vector<tazyn::controller::AuditEvent>&, const tazyn::controller::TimingConfig&, tazyn::controller::Millis)' at ~/tazyn/edge/qnx-controller/tests/trace_checker.hpp:88:1:
+~/qnx800/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memcpy(void*, const void*, long unsigned int)' forming offset 24 is out of the bounds [0, 24] of object '<anonymous>' with type 'std::__2::string' {aka 'std::__2::basic_string<char>'} [-Warray-bounds]
+  212 |     ::__builtin_memmove(__dest, __src, (__count - 1) * sizeof(_Tp) + __libcpp_datasizeof<_Tp>::value);
+      |     ~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~/tazyn/edge/qnx-controller/tests/trace_checker.hpp: In function 'std::__2::vector<tracecheck::Violation> tracecheck::check_transitions(const std::__2::vector<tazyn::controller::AuditEvent>&, const tazyn::controller::TimingConfig&, tazyn::controller::Millis)':
+~/tazyn/edge/qnx-controller/tests/trace_checker.hpp:73:73: note: '<anonymous>' declared here
+   73 |           v.push_back({e.t, "startup all-red duration " + std::to_string(d)});
+      |                                                           ~~~~~~~~~~~~~~^~~
+[16/17] Building CXX object CMakeFiles/tazyn_controller_tests.dir/tests/test_state_machine.cpp.o
+In file included from ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy_move_common.h:18,
+                 from ~/qnx800/target/qnx/usr/include/c++/v1/__algorithm/copy.h:12,
+                 from ~/qnx800/target/qnx/usr/include/c++/v1/algorithm:1794,
+                 from ~/tazyn/edge/qnx-controller/tests/test_state_machine.cpp:3:
+In function 'constexpr _Tp* std::__2::__constexpr_memmove(_Tp*, _Up*, __element_count) [with _Tp = char; _Up = const char; typename enable_if<__is_always_bitcastable<_Up, _Tp>::value, int>::type <anonymous> = 0]',
+    inlined from 'static constexpr std::__2::char_traits<char>::char_type* std::__2::char_traits<char>::move(char_type*, const char_type*, size_t)' at ~/qnx800/target/qnx/usr/include/c++/v1/__string/char_traits.h:243:36,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator>& std::__2::basic_string<_CharT, _Traits, _Allocator>::insert(size_type, const value_type*, size_type) [with _CharT = char; _Traits = std::__2::char_traits<char>; _Allocator = std::__2::allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:2869:24,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator>& std::__2::basic_string<_CharT, _Traits, _Allocator>::insert(size_type, const value_type*) [with _CharT = char; _Traits = std::__2::char_traits<char>; _Allocator = std::__2::allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:2968:16,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator> std::__2::operator+(const _CharT*, basic_string<_CharT, _Traits, _Allocator>&&) [with _CharT = char; _Traits = char_traits<char>; _Allocator = allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:3966:32,
+    inlined from 'std::__2::vector<tracecheck::Violation> tracecheck::check_transitions(const std::__2::vector<tazyn::controller::AuditEvent>&, const tazyn::controller::TimingConfig&, tazyn::controller::Millis)' at ~/tazyn/edge/qnx-controller/tests/trace_checker.hpp:88:1:
+~/qnx800/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memcpy(void*, const void*, long unsigned int)' forming offset [26, 49] is out of the bounds [0, 26] [-Warray-bounds]
+  212 |     ::__builtin_memmove(__dest, __src, (__count - 1) * sizeof(_Tp) + __libcpp_datasizeof<_Tp>::value);
+      |     ~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In function 'constexpr _Tp* std::__2::__constexpr_memmove(_Tp*, _Up*, __element_count) [with _Tp = char; _Up = const char; typename enable_if<__is_always_bitcastable<_Up, _Tp>::value, int>::type <anonymous> = 0]',
+    inlined from 'static constexpr std::__2::char_traits<char>::char_type* std::__2::char_traits<char>::move(char_type*, const char_type*, size_t)' at ~/qnx800/target/qnx/usr/include/c++/v1/__string/char_traits.h:243:36,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator>& std::__2::basic_string<_CharT, _Traits, _Allocator>::insert(size_type, const value_type*, size_type) [with _CharT = char; _Traits = std::__2::char_traits<char>; _Allocator = std::__2::allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:2867:26,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator>& std::__2::basic_string<_CharT, _Traits, _Allocator>::insert(size_type, const value_type*) [with _CharT = char; _Traits = std::__2::char_traits<char>; _Allocator = std::__2::allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:2968:16,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator> std::__2::operator+(const _CharT*, basic_string<_CharT, _Traits, _Allocator>&&) [with _CharT = char; _Traits = char_traits<char>; _Allocator = allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:3966:32,
+    inlined from 'std::__2::vector<tracecheck::Violation> tracecheck::check_transitions(const std::__2::vector<tazyn::controller::AuditEvent>&, const tazyn::controller::TimingConfig&, tazyn::controller::Millis)' at ~/tazyn/edge/qnx-controller/tests/trace_checker.hpp:88:1:
+~/qnx800/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memmove(void*, const void*, long unsigned int)' offset 25 is out of the bounds [0, 24] of object '<anonymous>' with type 'std::__2::string' {aka 'std::__2::basic_string<char>'} [-Warray-bounds]
+  212 |     ::__builtin_memmove(__dest, __src, (__count - 1) * sizeof(_Tp) + __libcpp_datasizeof<_Tp>::value);
+      |     ~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from ~/tazyn/edge/qnx-controller/tests/test_state_machine.cpp:7:
+~/tazyn/edge/qnx-controller/tests/trace_checker.hpp: In function 'std::__2::vector<tracecheck::Violation> tracecheck::check_transitions(const std::__2::vector<tazyn::controller::AuditEvent>&, const tazyn::controller::TimingConfig&, tazyn::controller::Millis)':
+~/tazyn/edge/qnx-controller/tests/trace_checker.hpp:73:73: note: '<anonymous>' declared here
+   73 |           v.push_back({e.t, "startup all-red duration " + std::to_string(d)});
+      |                                                           ~~~~~~~~~~~~~~^~~
+In function 'constexpr _Tp* std::__2::__constexpr_memmove(_Tp*, _Up*, __element_count) [with _Tp = char; _Up = const char; typename enable_if<__is_always_bitcastable<_Up, _Tp>::value, int>::type <anonymous> = 0]',
+    inlined from 'static constexpr std::__2::char_traits<char>::char_type* std::__2::char_traits<char>::move(char_type*, const char_type*, size_t)' at ~/qnx800/target/qnx/usr/include/c++/v1/__string/char_traits.h:243:36,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator>& std::__2::basic_string<_CharT, _Traits, _Allocator>::insert(size_type, const value_type*, size_type) [with _CharT = char; _Traits = std::__2::char_traits<char>; _Allocator = std::__2::allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:2869:24,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator>& std::__2::basic_string<_CharT, _Traits, _Allocator>::insert(size_type, const value_type*) [with _CharT = char; _Traits = std::__2::char_traits<char>; _Allocator = std::__2::allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:2968:16,
+    inlined from 'constexpr std::__2::basic_string<_CharT, _Traits, _Allocator> std::__2::operator+(const _CharT*, basic_string<_CharT, _Traits, _Allocator>&&) [with _CharT = char; _Traits = char_traits<char>; _Allocator = allocator<char>]' at ~/qnx800/target/qnx/usr/include/c++/v1/string:3966:32,
+    inlined from 'std::__2::vector<tracecheck::Violation> tracecheck::check_transitions(const std::__2::vector<tazyn::controller::AuditEvent>&, const tazyn::controller::TimingConfig&, tazyn::controller::Millis)' at ~/tazyn/edge/qnx-controller/tests/trace_checker.hpp:88:1:
+~/qnx800/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memcpy(void*, const void*, long unsigned int)' forming offset 24 is out of the bounds [0, 24] of object '<anonymous>' with type 'std::__2::string' {aka 'std::__2::basic_string<char>'} [-Warray-bounds]
+  212 |     ::__builtin_memmove(__dest, __src, (__count - 1) * sizeof(_Tp) + __libcpp_datasizeof<_Tp>::value);
+      |     ~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~/tazyn/edge/qnx-controller/tests/trace_checker.hpp: In function 'std::__2::vector<tracecheck::Violation> tracecheck::check_transitions(const std::__2::vector<tazyn::controller::AuditEvent>&, const tazyn::controller::TimingConfig&, tazyn::controller::Millis)':
+~/tazyn/edge/qnx-controller/tests/trace_checker.hpp:73:73: note: '<anonymous>' declared here
+   73 |           v.push_back({e.t, "startup all-red duration " + std::to_string(d)});
+      |                                                           ~~~~~~~~~~~~~~^~~
+[17/17] Linking CXX executable tazyn_controller_tests
+     [OK] QNX x86_64 binaries in ~/tazyn/build/qnx-x86_64 — record evidence per docs/qnx/QNX_VALIDATION.md

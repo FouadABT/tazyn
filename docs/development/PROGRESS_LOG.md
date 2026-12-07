@@ -43,5 +43,47 @@ Concise, chronological. Newest last. Times are approximate (UTC dates).
   - API could not reach a QNX controller → `TAZYN_QNX_GATEWAY` + realtime runner fixes (unverified on real QNX).
 - Encoding lesson: Python `read_text()` defaults to cp1252 on Windows; always pass `encoding="utf-8"` (now in CLAUDE.md).
 
+## 2026-12-06 — Phase 5: environment completion
+- Ran the checks that were still NOT RUN: Docker compose images (build + healthy + live session), pip-audit and npm audit
+  (no known vulnerabilities).
+- Prepared a Linux QNX lab host in WSL2 (Ubuntu 24.04): KVM works nested; QEMU 10.1.2 built with the official flags;
+  libvirt `virbr0` + `bridge.conf`. Scripted in `infrastructure/scripts/setup_qnx_lab_host.sh` (idempotent). Graphics
+  extras from the official page (Vulkan SDK repo, mesa PPA) skipped on purpose.
+- Full suite passes on the Linux userland too. `qnx-build` correctly BLOCKED: the SDP needs the maintainer's licence.
+- Lesson: Git Bash rewrites `/mnt/c/...` arguments to `wsl.exe`; prefix with `MSYS_NO_PATHCONV=1`. WSL appended the Windows
+  PATH, so Windows `node`/`uv` could shadow Linux tools → `appendWindowsPath=false`.
+
+## 2026-12-06 — Phase 6: first real QNX build
+- Maintainer obtained the free QNX SDP 8.0 non-commercial licence and installed QNX Software Center + SDP 8.0 in the
+  WSL2 lab host. `doctor` QNX section: all OK.
+- First `qcc` build failed in ways the stub-header preflight could not catch: QNX headers hide POSIX declarations under
+  strict `-std=c++20` (fix: `_QNX_SOURCE` on the QNX executables), and a GCC 12 `-Warray-bounds` false positive inside
+  QNX libc++ (fix: `append()` in two front-end lines; test-only `-Wno-error`). Second build: PASS, evidence E1/E2.
+- Independent safety review of the fix: OK (byte-identical output, core untouched); one pre-existing low-severity
+  reply-path note recorded in QUALITY_STATUS.
+
+## 2026-12-06 — Phase 7: first QNX on-target run
+- QEMU quick-start image (20260902) unpacked (48 GB raw disk → 4.9 GB with `fallocate --dig-holes`), booted under
+  QEMU 10.1.2 + KVM in WSL2. Fixed a stale libvirt network (no dnsmasq) and applied QNX's `net.sh` (setuid bridge helper).
+- `qnxuser` login (root/root refused). On-target suite PASS twice: 38/38 tests, SCHED_FIFO 30 as non-root, IPC
+  55–319 µs, 0 deadline misses in 60 s. Gateway TCP verified incl. the leading-space QUIT bypass. Live dashboard
+  driven by the QNX controller (E9).
+- Found by the real target: the Python safety monitor assumed a fresh controller → false violation when attaching to a
+  running QNX controller. Fixed (sync from STATE, `deterministic_startup` NOT OBSERVED instead of a claimed PASS), 6
+  tests, independent review OK (3 low findings applied). `tazyn-ctl` stdout/stderr interleaving fixed.
+
+## 2026-12-06/07 — Phase 8: city twin (direction change by the maintainer)
+- Scope widened from one intersection to the whole urban commune of Taza: real OSM street network in Eclipse SUMO
+  (ADR-0010), live 2.5D dashboard tab, lanes/capacity and speed views, six vehicle types, parking with guidance,
+  estimated population layer, rule-based sign suggestions. Everything not real is labelled assumed/simulated.
+- AI agents (ADR-0011): TAZYN MCP server (8 tools, read-only + advisory board) and a Claude agent loop using
+  client-side MCP. MCP layer verified over stdio; no Claude call verified yet (no API key in the process).
+- The maintainer pasted an API key into the chat; it was not written anywhere by the assistant (the project's
+  `.env` deny rule blocked it, correctly). Recommendation recorded: rotate that key.
+- Found and fixed: one-way streets missing from the map; SUMO rejecting duplicate vType definitions across hourly
+  route files; vitest failing on lowercase drive-letter paths (Windows).
+- Not done yet from the city plan: TAZYN/QNX controllers driving the five smart junctions (signals still run SUMO
+  placeholder programs), incidents, sensor network.
+
 ## Next
 See the continuation plan in [QUALITY_STATUS](QUALITY_STATUS.md#next-actions).

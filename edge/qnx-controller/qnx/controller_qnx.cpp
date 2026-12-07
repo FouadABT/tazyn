@@ -240,8 +240,13 @@ int main(int argc, char** argv) {
       }
       put(lines[i]);
     }
-    if (truncated > 0)
-      put("EVT v=1 t=" + std::to_string(now_ms(s)) + " type=EVENTS_TRUNCATED count=" + std::to_string(truncated));
+    if (truncated > 0) {
+      // Built with append(): `"literal" + std::string` trips a GCC 12 -Warray-bounds
+      // false positive inside QNX libc++ (see CMakeLists.txt).
+      std::string evt("EVT v=1 t=");
+      evt.append(std::to_string(now_ms(s))).append(" type=EVENTS_TRUNCATED count=").append(std::to_string(truncated));
+      put(evt);
+    }
     put(terminal);
     MsgReply(rcvid, static_cast<long>(n), reply, n);
   }
