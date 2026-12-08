@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AgentPanel } from "../components/AgentPanel";
-import { Panel, Pill } from "../components/ui";
-import { type CityNetwork, type CityPoint, type CitySnapshot, type Street, cityApi, useCity } from "../lib/city";
+import { Panel, Pill, modeTone } from "../components/ui";
+import {
+  type CityNetwork,
+  type CityPoint,
+  type CitySignal,
+  type CitySnapshot,
+  type CityStrategy,
+  type SignalMode,
+  type Street,
+  cityApi,
+  useCity,
+} from "../lib/city";
 import {
   LANE_BUCKETS,
   type MapMode,
@@ -504,6 +514,9 @@ export function City() {
   const [startHour, setStartHour] = useState(7);
   const [hours, setHours] = useState(3);
   const [speed, setSpeed] = useState<number>(10);
+  const [signalMode, setSignalMode] = useState<SignalMode>("tazyn");
+  const realtimeRun = Boolean(snap?.run.realtime);
+  const [strategy, setStrategy] = useState<CityStrategy>("queue-weighted");
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<MapMode>("class");
   const [tilt, setTilt] = useState(true);
@@ -662,6 +675,8 @@ export function City() {
                   key={s}
                   className={`btn ${speed === s ? "btn-primary" : ""}`}
                   aria-pressed={speed === s}
+                  disabled={realtimeRun && s !== 1}
+                  title={realtimeRun ? "Realtime (QNX) controllers: the run is fixed at ×1" : undefined}
                   onClick={() => {
                     setSpeed(s);
                     if (running) void cityApi.speed(s);
@@ -672,6 +687,32 @@ export function City() {
               ))}
             </div>
           </fieldset>
+          <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+            <label className="flex flex-col gap-1">
+              <span className="text-xs text-slate-400">Smart crossroads decided by</span>
+              <select
+                className="ctl"
+                value={signalMode}
+                disabled={running}
+                onChange={(e) => setSignalMode(e.target.value as SignalMode)}
+              >
+                <option value="tazyn">TAZYN controllers</option>
+                <option value="sumo">SUMO programs (comparison)</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-xs text-slate-400">Optimizer (advisory)</span>
+              <select
+                className="ctl"
+                value={strategy}
+                disabled={running || signalMode !== "tazyn"}
+                onChange={(e) => setStrategy(e.target.value as CityStrategy)}
+              >
+                <option value="queue-weighted">Adaptive (queue-weighted)</option>
+                <option value="fixed-time">None (fixed time)</option>
+              </select>
+            </label>
+          </div>
           <div className="mt-3 flex gap-2">
             <button
               className="btn btn-primary"
@@ -679,7 +720,7 @@ export function City() {
               onClick={async () => {
                 setBusy(true);
                 try {
-                  await cityApi.start(startHour, hours, speed);
+                  await cityApi.start(startHour, hours, speed, signalMode, strategy);
                 } finally {
                   setBusy(false);
                 }
@@ -787,30 +828,15 @@ export function City() {
         {net && <RoadSummary net={net} />}
 
         <Panel title="Smart crossroads">
-          <ul className="flex flex-col gap-1.5 text-xs">
-            {(net?.smart_junctions ?? []).map((j) => {
-              const st = f?.signals.find((s) => s.id === j.id)?.state ?? "";
-              const green = (st.match(/[Gg]/g) ?? []).length;
-              const yellow = (st.match(/y/g) ?? []).length;
-              return (
-                <li key={j.id} className="flex items-center justify-between gap-2">
-                  <button
-                    className="btn !px-1.5 !py-0 !text-[11px]"
-                    aria-label={`Zoom to ${j.name}`}
-                    onClick={() => flyTo(j.id)}
-                  >
-                    Zoom
-                  </button>
-                  <span className="flex-1 text-slate-300">{j.name}</span>
-                  <span className="whitespace-nowrap font-mono text-slate-400">
-                    {st ? `queue ${f?.signals.find((s) => s.id === j.id)?.queue ?? 0} · ${green}G ${yellow}Y ${st.length - green - yellow}R` : "–"}
-                  </span>
-                </li>
-              );
-            })}
+          <ul className="flex flex-col gap-2 text-xs">
+            {(net?.smart_junctions ?? []).map((j) => (
+              <CrossroadRow key={j.id} name={j.name} sig={f?.signals.find((s) => s.id === j.id)} onZoom={() => flyTo(j.id)} />
+            ))}
           </ul>
-          <p className="mt-2 text-[11px] text-amber-300">
-            Signals currently run SUMO placeholder programs. The TAZYN controller bridge is the next step.
+          <p className="mt-2 text-[11px] text-slate-400">
+            {f?.signals.some((s) => s.controlled_by === "tazyn")
+              ? "Each crossroad's TAZYN controller decides its lights; the optimizer only recommends, and an independent monitor checks every step. SUMO just displays the lights. Detector data is simulated."
+              : "Signals run SUMO's own programs (comparison mode). Start a run with “TAZYN controllers” to hand them to TAZYN."}
           </p>
         </Panel>
 
@@ -834,5 +860,86 @@ export function City() {
     </div>
     <AgentPanel />
     </div>
+  );
+}
+
+const ASPECT_TEXT: Record<string, { label: string; cls: string }> = {
+  G: { label: "green", cls: "text-emerald-300" },
+  Y: { label: "yellow", cls: "text-amber-300" },
+  R: { label: "red", cls: "text-red-300" },
+};
+
+function Aspect({ group, value }: { group: string; value: string }) {
+  const a = ASPECT_TEXT[value] ?? { label: "red", cls: "text-red-300" };
+  return (
+    <span className="whitespace-nowrap">
+      {group} <b className={a.cls}>{a.label}</b>
+    </span>
+  );
+}
+
+/** One smart crossroad: who decides, what it shows, what the optimizer advised and what the monitor saw. */
+function CrossroadRow({ name, sig, onZoom }: { name: string; sig: CitySignal | undefined; onZoom: () => void }) {
+  const c = sig?.controller;
+  // The platform is what the controller's gateway reports about itself (unauthenticated): never more.
+  const platform = c ? (c.platform === "qnx" ? "QNX target (gateway-reported)" : `${c.platform} build (not QNX)`) : null;
+  const d = c?.last_decision;
+  return (
+    <li className="rounded border border-slate-800 p-1.5">
+      <div className="flex items-center gap-2">
+        <button className="btn !px-1.5 !py-0 !text-[11px]" aria-label={`Zoom to ${name}`} onClick={onZoom}>
+          Zoom
+        </button>
+        <span className="flex-1 text-slate-300">{name}</span>
+      </div>
+      <div className="mt-1 pl-1">
+        {!sig ? (
+          <span className="text-slate-500">–</span>
+        ) : c ? (
+          <Pill tone={c.lost ? "bad" : c.platform === "qnx" ? "ok" : "info"}>decided by TAZYN · {platform}</Pill>
+        ) : (
+          <Pill tone="muted">SUMO program</Pill>
+        )}
+      </div>
+      {c && (
+        <div className="mt-1 grid grid-cols-2 gap-x-2 gap-y-0.5 pl-1 text-[11px] text-slate-400">
+          {c.lost ? (
+            <span role="alert" className="col-span-2 text-red-300">
+              Controller lost ({c.lost}) — shown all red
+            </span>
+          ) : (
+            <span className="col-span-2 flex items-center gap-3">
+              <Aspect group="N-S" value={c.ns} />
+              <Aspect group="E-W" value={c.ew} />
+              <Pill tone={modeTone(c.mode)}>{c.mode}</Pill>
+            </span>
+          )}
+          <span>
+            plan N-S {Math.round(c.plan_ns_ms / 1000)} s · E-W {Math.round(c.plan_ew_ms / 1000)} s
+          </span>
+          <span>queue {sig?.queue ?? 0} stopped</span>
+          <span className="col-span-2">
+            advice: {c.recommendations.accepted} accepted · {c.recommendations.rejected} rejected ·{" "}
+            {c.recommendations.withheld} withheld
+            {d && (
+              <>
+                {" "}
+                · last <b className={d.verdict === "ACCEPTED" ? "text-emerald-300" : "text-amber-300"}>{d.verdict}</b>
+                {d.verdict !== "ACCEPTED" && ` (${d.code})`}
+              </>
+            )}
+          </span>
+          <span className={`col-span-2 ${c.monitor.violations ? "text-red-300" : "text-emerald-300"}`}>
+            independent monitors: controller {c.monitor.checks} checks · display {c.monitor.display_checks} checks ·{" "}
+            {c.monitor.violations} violations
+          </span>
+          {c.monitor.last_violation && (
+            <span role="alert" className="col-span-2 text-red-300">
+              last: {c.monitor.last_violation.invariant} ({c.monitor.last_violation.detail})
+            </span>
+          )}
+        </div>
+      )}
+    </li>
   );
 }

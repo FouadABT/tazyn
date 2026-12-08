@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from tazyn_city.config import DemandProfile, load_city
 from tazyn_city.geometry import network_geometry
-from tazyn_city.network import build_network, network_summary
+from tazyn_city.network import network_summary
 
 
 def test_taza_config_loads_and_is_labelled():
@@ -28,9 +28,8 @@ def test_demand_profile_rejects_invalid_shapes(profile):
         DemandProfile(peak_vehicles_per_hour=100, seed=1, min_trip_m=0, fringe_factor=1, profile=profile)
 
 
-def test_taza_network_builds_with_all_smart_junctions(tmp_path: Path):
-    cfg = load_city("taza")
-    net, junctions = build_network(cfg, tmp_path)
+def test_taza_network_builds_with_all_smart_junctions(taza_build):
+    cfg, net, junctions = taza_build.cfg, taza_build.net_path, taza_build.junctions
     assert [j.id for j in junctions] == [j.id for j in cfg.smart_junction]
     assert all(j.snap_m <= cfg.network.max_snap_m for j in junctions)
     assert len({j.sumo_id for j in junctions}) == len(junctions)  # no two share a junction
@@ -74,14 +73,13 @@ def test_parking_guidance_prefers_nearest_free_and_reports_full():
     assert nearest_with_space([a, b], {"pa_0": 5, "pa_1": 5}, 5000, 0, 900) == (None, False)  # nothing nearby
 
 
-def test_taza_parking_signs_and_population_layers(tmp_path: Path):
+def test_taza_parking_signs_and_population_layers(taza_build):
     import sumolib
 
     from tazyn_city.parking import build_parking
     from tazyn_city.signs import derive_signs
 
-    cfg = load_city("taza")
-    net_path, junctions = build_network(cfg, tmp_path)
+    cfg, net_path, junctions = taza_build.cfg, taza_build.net_path, taza_build.junctions
     net = sumolib.net.readNet(str(net_path))
     areas = build_parking(cfg, net, net_path.parent)
     assert len(areas) >= 10 and {a.kind for a in areas} == {"lot", "street"}

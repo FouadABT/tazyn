@@ -94,8 +94,54 @@ export interface CityFrame {
     no_space_total: number;
   };
   hotspots: Hotspot[];
-  signals: { id: string; state: string; queue: number }[];
+  signals: CitySignal[];
   provenance: Record<string, string>;
+}
+
+export type SignalMode = "tazyn" | "sumo";
+export type CityStrategy = "queue-weighted" | "fixed-time";
+
+/** What the TAZYN controller of one smart crossroad reports (host build or QNX target). */
+export interface ControllerReport {
+  platform: string;
+  clock: string;
+  lost: string | null;
+  state: string;
+  mode: string;
+  ns: string;
+  ew: string;
+  plan_ns_ms: number;
+  plan_ew_ms: number;
+  strategy: string;
+  recommendations: { accepted: number; rejected: number; withheld: number; optimizer_errors: number };
+  last_decision: {
+    t_ms: number;
+    id: string;
+    verdict: string;
+    code: string;
+    green_ns_ms: number;
+    green_ew_ms: number;
+    reason: string;
+  } | null;
+  monitor: {
+    checks: number;
+    violations: number;
+    controller_violations: number;
+    display_checks: number;
+    display_violations: number;
+    last_violation: { t_ms: number; invariant: string; detail: string } | null;
+  };
+}
+
+export interface CitySignal {
+  id: string;
+  /** SUMO link states as displayed (G/g green, y yellow, r red) */
+  state: string;
+  queue: number;
+  controlled_by: SignalMode;
+  controller: ControllerReport | null;
+  /** virtual approach detectors (simulated), by compass letter */
+  approaches: Record<string, { queue: number | null; rate_vph: number | null }> | null;
 }
 
 export type CityStatus = "idle" | "preparing" | "running" | "finished" | "error";
@@ -104,7 +150,15 @@ export interface CitySnapshot {
   status: CityStatus;
   error: string | null;
   speed: number;
-  run: { city?: string; start_hour?: number; hours?: number };
+  run: {
+    city?: string;
+    start_hour?: number;
+    hours?: number;
+    signals?: SignalMode;
+    strategy?: CityStrategy | null;
+    /** true when realtime (QNX) controllers decide: the run is pinned to ×1 */
+    realtime?: boolean;
+  };
   frame: CityFrame | null;
 }
 
@@ -167,8 +221,8 @@ export const cityApi = {
     if (!res.ok) throw new Error(`${res.status}: ${res.statusText}`);
     return res.json() as Promise<CityNetwork>;
   },
-  start: (start_hour: number, hours: number, speed: number) =>
-    post("/api/city/start", { city: "taza", start_hour, hours, speed }),
+  start: (start_hour: number, hours: number, speed: number, signals: SignalMode, strategy: CityStrategy) =>
+    post("/api/city/start", { city: "taza", start_hour, hours, speed, signals, strategy }),
   stop: () => post("/api/city/stop"),
   signs: () => get<{ signs: Sign[]; counts: Record<string, number>; note: string }>("/api/city/signs"),
   advisories: () => get<Advisory[]>("/api/city/advisories"),

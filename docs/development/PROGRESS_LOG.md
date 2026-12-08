@@ -85,5 +85,21 @@ Concise, chronological. Newest last. Times are approximate (UTC dates).
 - Not done yet from the city plan: TAZYN/QNX controllers driving the five smart junctions (signals still run SUMO
   placeholder programs), incidents, sensor network.
 
+## 2026-12-08 — Phase 9: city crossroads decided by TAZYN controllers (ADR-0012)
+- Maintainer decisions: no hardware for the hackathon (sensing-ready software instead, SENSING_AND_SCALE_PLAN);
+  rules verified; repository `FouadABT/tazyn` created (private) and pushed.
+- The 5 Taza smart crossroads are now decided by one TAZYN controller each (host build); SUMO only displays
+  through signal-group maps validated against SUMO's own conflict table and program. Virtual approach detectors
+  feed the advisory optimizer. Dashboard: per-crossroad controller state, advice verdicts, monitor counts.
+- Safety review: **BLOCK** first (F1: a gateway `ERR` reply kept showing the last green; F2: QNX city runs were not
+  pinned to 1×). Fixed: fail-safe all-red + controller lost on any non-STATE reply / frozen clock / bad aspects;
+  a second independent monitor judges the displayed aspects on the simulation clock; realtime runs pinned to 1×
+  at 0.25 s steps; maps validated before every use; start/stop serialised; honest "gateway-reported" QNX label;
+  threat T-19. Re-review: approve with fixes; N1–N5 fixed. A flaky end-to-end test turned out to be a race
+  (`finished` reported before cleanup) and was fixed, not retried away.
+- Modeled comparison 07:00–09:00 (assumed demand): waiting at the smart crossroads −46 % (TAZYN fixed plan) and
+  −69 % (adaptive) versus SUMO's programs, mostly from a shorter cycle under light assumed demand; trips completed
+  −0.5 % with adaptive (regression, reported).
+
 ## Next
 See the continuation plan in [QUALITY_STATUS](QUALITY_STATUS.md#next-actions).

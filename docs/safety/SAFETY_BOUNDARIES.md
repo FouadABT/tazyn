@@ -438,16 +438,11 @@ Stronger form implemented: `NS` and `EW` are never both *permissive*
 1. **Simulation only.** No field equipment, no output driver, no detector
    interface. Never connect the prototype to public signals or to any
    equipment that affects real road users.
-2. **No QNX evidence.** The QNX front-end (`controller_qnx.cpp`,
-   `gateway_qnx.cpp`, `ctl_qnx.cpp`) has not been compiled with `qcc` or run
-   on a target. The three sources pass a host-GCC syntax check against
-   hand-written stub declarations of the QNX APIs
-   (`edge/qnx-tests/preflight/syntax_check.sh`, CI job `qnx-preflight`;
-   result 2026-12-06 on Ubuntu 24.04 GCC in Docker: all three
-   `PREFLIGHT-OK`). That check catches ordinary C++ errors only; it is
-   **not** a QNX build and **not** QNX evidence. Real-time behaviour
-   (`SCHED_FIFO` loop, deadline statistics, priority inheritance on the shared
-   mutex, IPC latency) is unmeasured.
+2. **QNX evidence is from a virtual target.** The QNX front-end was built with
+   `qcc` (SDP 8.0) and run on the QNX 8.0 QEMU quick-start target under WSL2
+   (evidence E1–E9 in [QNX_VALIDATION.md](../qnx/QNX_VALIDATION.md), 2026-12-06):
+   on-target tests, `SCHED_FIFO` loop, native message passing, gateway TCP.
+   QEMU timing is not hardware timing, and passing tests are not certification.
 3. **No authentication anywhere** (INV-5, T-01, T-03).
 4. **No independent hardware safety layer.** No conflict monitor / MMU, no
    hardware watchdog, no flash transfer. If the controller process stops, no
@@ -467,7 +462,28 @@ Stronger form implemented: `NS` and `EW` are never both *permissive*
    a qualified traffic engineer working from local regulations.
 9. **Monitors share the controller's self-report.** The C++ trace checker and
    the Python monitor are independent implementations, but both read the
-   controller's own `STATE`/`EVT` output; neither observes real outputs.
+   controller's own `STATE`/`EVT` output; neither observes real outputs. In the
+   city twin a second monitor (`DisplayMonitor`) judges the aspects actually
+   displayed in SUMO on the simulation clock; it observes the simulated display,
+   still not any real output.
+10. **City twin display path (ADR-0012).** In the city twin the controller's two
+    groups are translated to SUMO link states by a signal-group map validated
+    against SUMO's own conflict table and program. The display falls back to all
+    red when the controller is lost (no reply, non-`STATE` reply, frozen
+    realtime clock) or reports an unknown or conflicting pair; it never repeats
+    an old aspect. The abrupt change to red is itself recorded as a displayed
+    violation (no yellow), as a real cabinet's fall-back to flashing red would be.
+    Two groups cannot express protected left-turn phases; left turns are
+    permissive. Realtime (QNX) controllers pin the city run to 1× with 0.25 s
+    steps; a displayed yellow or all-red may be up to one step (250 ms) shorter
+    than configured. If SUMO stalls behind real time, pacing re-anchors (no
+    fast-forward), the stall is counted in the frame and any shortened clearance
+    is recorded by the display monitor; beyond 5 s behind, the run stops. On the simulation clock (host controllers) the display monitor
+    tolerates no shortening at all. A crossing movement shown as a yield (`g`)
+    next to a priority green is caught only by the program-phase check, not by
+    the pairwise conflict check (review N6, defence in depth). A hung host
+    controller process can block the city run (no read timeout in
+    `SubprocessTransport`; open).
 10. **Not certification.** Passing these tests says the implementation matches
     its own specification on the host. It says nothing about compliance with
     any standard, which has not been assessed.

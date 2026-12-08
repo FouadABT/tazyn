@@ -27,6 +27,7 @@ from tazyn_orchestrator.paths import host_controller_binary, scenarios_dir
 from tazyn_sim import Scenario, load_all
 
 from .agents import router as agents_router
+from .city import city_controller_factory
 from .city import router as city_router
 from .live import INJECTIONS, LiveSession
 
@@ -65,7 +66,7 @@ def _scenarios() -> dict[str, Scenario]:
 async def lifespan(app: FastAPI):  # type: ignore[no-untyped-def]
     app.state.live = LiveSession()
     app.state.latest_benchmark = None
-    app.state.city = CityLive()
+    app.state.city = CityLive(controller_factory=city_controller_factory)
     app.state.advisories = []
     app.state.advisory_seq = 0
     yield

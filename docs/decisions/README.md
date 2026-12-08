@@ -19,6 +19,7 @@ update the old one's status to `Superseded by ADR-NNNN`.
 | [ADR-0009](ADR-0009-license-apache-2.md) | Apache-2.0 license | Accepted |
 | [ADR-0010](ADR-0010-city-twin-sumo-osm.md) | City twin on Eclipse SUMO with the real OSM street network | Accepted |
 | [ADR-0011](ADR-0011-ai-agents-mcp.md) | Advisory AI agents: Claude with tools from local MCP servers | Accepted |
+| [ADR-0012](ADR-0012-city-smart-signal-bridge.md) | Smart crossroads of the city twin are decided by TAZYN controllers | Accepted |
 
 ## Process
 

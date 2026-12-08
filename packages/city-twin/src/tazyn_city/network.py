@@ -20,6 +20,7 @@ from pathlib import Path
 import sumolib
 
 from .config import CityConfig
+from .fileio import write_if_changed
 from .sumo_env import binary, run_logged
 
 NETCONVERT_OSM = [
@@ -93,7 +94,7 @@ def build_network(cfg: CityConfig, artifacts: Path) -> tuple[Path, list[Resolved
     if junctions:
         cmd += ["--tls.set", ",".join(j.sumo_id for j in junctions)]
     run_logged(cmd, d / "netconvert-tls.log")
-    (d / "smart_junctions.json").write_text(json.dumps([asdict(j) for j in junctions], indent=2), encoding="utf-8")
+    write_if_changed(d / "smart_junctions.json", json.dumps([asdict(j) for j in junctions], indent=2))
     return net, junctions
 
 

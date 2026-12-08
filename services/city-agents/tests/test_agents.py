@@ -65,6 +65,9 @@ def test_tools_report_live_state_with_plain_names(fake_api):
         "green": 2,
         "yellow": 1,
         "red": 2,
+        "decided_by": "sumo",  # an older/placeholder frame without controller data
+        "controller": None,
+        "approach_detectors_simulated": None,
     }
     park = mcp_server.parking_status()[0]
     assert park["free"] == 0 and park["capacity_source"] == "assumed"
@@ -134,3 +137,30 @@ def test_server_config_and_roles():
 def test_unknown_role_is_rejected_before_any_api_call():
     with pytest.raises(ValueError, match="unknown role"):
         asyncio.run(agent.run_agent("hello", "hacker", lambda step: None))
+
+
+def test_smart_junctions_reports_who_decides_and_the_controller_platform(monkeypatch):
+    from tazyn_agents import mcp_server
+
+    frame = {
+        "signals": [
+            {
+                "id": "junction:a",
+                "state": "GGrr",
+                "queue": 3,
+                "controlled_by": "tazyn",
+                "approaches": {"N": {"queue": 3, "rate_vph": 420.0}},
+                "controller": {
+                    "platform": "host", "mode": "ADAPTIVE", "ns": "G", "ew": "R", "plan_ns_ms": 24000,
+                    "plan_ew_ms": 9000, "recommendations": {"accepted": 4, "rejected": 1, "withheld": 2},
+                    "monitor": {"checks": 120, "violations": 0}, "lost": None,
+                },
+            }
+        ]
+    }  # fmt: skip
+    monkeypatch.setattr(mcp_server, "_frame", lambda: frame)
+    monkeypatch.setattr(mcp_server, "_network", lambda: {"smart_junctions": [{"id": "junction:a", "name": "A x B"}]})
+    j = mcp_server.smart_junctions()[0]
+    assert j["decided_by"] == "tazyn" and j["controller"]["platform"] == "host"
+    assert j["controller"]["green_plan_s"] == {"north_south": 24.0, "east_west": 9.0}
+    assert j["controller"]["recommendations"]["rejected"] == 1 and j["controller"]["monitor"]["violations"] == 0

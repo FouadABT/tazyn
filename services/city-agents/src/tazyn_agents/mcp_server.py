@@ -76,13 +76,17 @@ def congestion_hotspots() -> list[dict[str, Any]]:
 
 @server.tool()
 def smart_junctions() -> list[dict[str, Any]]:
-    """The signal-controlled smart crossroads: name, vehicles queuing on the approaches, and how many signal
-    links are green / yellow / red now."""
+    """The signal-controlled smart crossroads: name, vehicles queuing on the approaches, how many signal links are
+    green / yellow / red now, who decides the lights (a TAZYN controller and on which platform, or SUMO's own
+    program), the controller's mode and green plan, what happened to the optimizer's recommendations, the
+    independent safety monitor's counts, and the simulated per-approach detector readings. Read-only: no tool
+    can change a signal; the controller alone decides."""
     names = {j["id"]: j["name"] for j in _network()["smart_junctions"]}
     out = []
     for s in _frame()["signals"]:
         st = s["state"]
         g, y = sum(c in "Gg" for c in st), st.count("y")
+        c = s.get("controller")
         out.append(
             {
                 "id": s["id"],
@@ -91,6 +95,19 @@ def smart_junctions() -> list[dict[str, Any]]:
                 "green": g,
                 "yellow": y,
                 "red": len(st) - g - y,
+                "decided_by": s.get("controlled_by", "sumo"),
+                "controller": None
+                if not c
+                else {
+                    "platform": c["platform"],
+                    "mode": c["mode"],
+                    "aspects": {"north_south": c["ns"], "east_west": c["ew"]},
+                    "green_plan_s": {"north_south": c["plan_ns_ms"] / 1000, "east_west": c["plan_ew_ms"] / 1000},
+                    "recommendations": c["recommendations"],
+                    "monitor": c["monitor"],
+                    "lost": c["lost"],
+                },
+                "approach_detectors_simulated": s.get("approaches"),
             }
         )
     return out

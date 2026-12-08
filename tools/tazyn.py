@@ -11,6 +11,7 @@ Commands
   lint          ruff, ruff format check, JSON-schema freshness, eslint, tsc
   sim           run one scenario: sim <scenario> [--strategy fixed-time|queue-weighted]
   bench         benchmark fixed-time vs adaptive: bench <scenario> | bench --all
+  city          city twin (SUMO): city build|run|fetch-osm [taza], city compare [--hours 7-9]
   dev           start API (127.0.0.1:8000) + dashboard (127.0.0.1:5310) in the background
   stop          stop processes started by `dev`
   health        query the running API's health endpoint
@@ -254,7 +255,10 @@ def cmd_bench(args: list[str]) -> int:
 
 
 def cmd_city(args: list[str]) -> int:
-    """City twin (Eclipse SUMO): `city build [taza]`, `city run [taza] --hours 6-10`, `city fetch-osm [taza]`."""
+    """City twin (Eclipse SUMO): `city build [taza]`, `city run [taza] --hours 6-10`, `city fetch-osm [taza]`,
+    `city compare [--city taza] [--hours 7-9]` (SUMO programs vs TAZYN fixed vs TAZYN adaptive; modeled)."""
+    if args and args[0] == "compare":
+        return run(["uv", "run", "python", "-m", "tazyn_api.city_compare", *args[1:]], check=False)
     return run(["uv", "run", "python", "-m", "tazyn_city", *(args or ["--help"])], check=False)
 
 

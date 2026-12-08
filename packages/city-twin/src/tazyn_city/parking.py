@@ -14,6 +14,7 @@ from pathlib import Path
 import sumolib
 
 from .config import CityConfig
+from .fileio import write_if_changed
 
 
 @dataclass(frozen=True)
@@ -82,8 +83,8 @@ def build_parking(cfg: CityConfig, net: sumolib.net.Net, out_dir: Path) -> list[
             f'  <parkingArea id="{a.id}" lane="{a.edge}_0" startPos="{start:.1f}" endPos="{end:.1f}" '
             f'roadsideCapacity="{a.capacity}" friendlyPos="true"/>'
         )
-    (out_dir / "parking.add.xml").write_text("<additional>\n" + "\n".join(rows) + "\n</additional>\n", encoding="utf-8")
-    (out_dir / "parking.json").write_text(json.dumps([asdict(a) for a in areas], ensure_ascii=False), encoding="utf-8")
+    write_if_changed(out_dir / "parking.add.xml", "<additional>\n" + "\n".join(rows) + "\n</additional>\n")
+    write_if_changed(out_dir / "parking.json", json.dumps([asdict(a) for a in areas], ensure_ascii=False))
     return areas
 
 

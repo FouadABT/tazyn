@@ -28,7 +28,7 @@ Python 3.12.6 (uv 0.9.8) · Node 22.21.0 / npm 11.1.0. **Linux environment:** Do
 | 16 | Live end-to-end (API + dashboard + host controller) | yes (manual) | **PASS** — sessions streamed; fault injection, FALLBACK, emergency and rejections visible | `python tools/tazyn.py dev` + headless-browser screenshots | Windows, Edge headless | `artifacts/screenshots/` (not committed) |
 | 17 | Secret scan | yes | **PASS** for tracked content (1 finding: a CMake template `.pfx` inside the git-ignored `.venv`) | `gitleaks detect --no-git --source .` | Windows, gitleaks 8.30.1 | console |
 | 18 | Claude Code hooks | yes | **PASS** — 18 tests: dangerous commands blocked (exit 2), normal commands allowed, fail-open, planted fake token detected | `uv run pytest tests/tooling` | Windows | console |
-| 19 | GitHub Actions workflows | **no** (no remote yet) | NOT RUN — YAML validated locally only | — | — | `.github/workflows/` |
+| 19 | GitHub Actions workflows | **unknown** (private remote `FouadABT/tazyn` since 2026-12-07) | NOT CHECKED — `gh` CLI not installed; results visible only on github.com | — | — | `.github/workflows/` |
 | 20 | Docker compose (api + dashboard images) | yes (2026-12-06) | **PASS** — both images build; api `healthy` (controller binary present in image); dashboard `/` and `/api/health` proxy → 200; live session s2/queue-weighted streamed (ADAPTIVE, 15 accepted, 0 rejected) | `docker compose -f infrastructure/docker/compose.yaml build` / `up -d` | Docker 29.1.2 | `artifacts/verify_compose_build.log` |
 | 21 | Dependency audits (pip-audit, npm audit) | yes (2026-12-06) | **PASS** — pip-audit: no known vulnerabilities (locked deps, `--strict`); npm audit: 0 vulnerabilities | `uv export --frozen --no-hashes --no-emit-workspace -o reqs.txt` then `uvx pip-audit -r reqs.txt --strict`; `npm audit` in `apps/command-center` | Windows | console |
 | 22 | Full suite on native Linux userland | yes (2026-12-06) | **PASS** — CTest 4/4, pytest 81 passed, vitest 3/3, QNX preflight 3/3; QNX on-target BLOCKED | `python3 tools/tazyn.py test` | WSL2 Ubuntu 24.04.5, GCC 13.3.0, Python 3.12.3, Node 22.23.5 | `artifacts/verify_wsl_ubuntu_test.log` |
@@ -37,6 +37,11 @@ Python 3.12.6 (uv 0.9.8) · Node 22.21.0 / npm 11.1.0. **Linux environment:** Do
 | 25 | MCP server over stdio | yes (2026-12-07) | **PASS** — 8 tools listed and called through the protocol against the live API | `GET /api/agents/tools` + stdio client | Windows, mcp 2.3.0 | console |
 | 26 | **Claude agent answering a question** | **no** | **BLOCKED** — no Anthropic API key available to the API process | `POST /api/agents/ask` | — | — |
 | 27 | Dashboard tests after city/agent UI | yes (2026-12-07) | **PASS** — 10/10, typecheck and lint clean | `npx vitest run` (uppercase path) | Windows | console |
+| 28 | City crossroads decided by TAZYN controllers (ADR-0012) | yes (2026-12-08) | **PASS** — signal-group maps of all 5 Taza crossroads validated against SUMO's conflict table and program; corrupted maps rejected; 4 simulated minutes end to end: displayed state = map of the decided aspects on every sampled frame, 0 violations on both monitors, all 5 controller processes closed (6/6 repeated runs) | `uv run pytest packages/city-twin/tests/test_signal_groups.py services/city-api/tests/test_city_live.py` | Windows 11, host controller (MSVC), SUMO 1.29.0, Python 3.12.6 | console |
+| 29 | Fail-safe display and display monitor | yes (2026-12-08) | **PASS** — `ERR`/non-STATE reply, frozen realtime clock, unknown or conflicting aspects → all red + controller lost; display monitor flags short yellow/all-red, missing clearance, green beyond max | `uv run pytest services/simulation-orchestrator/tests/test_junction_agent.py` | Windows 11 | console |
+| 30 | Safety review of the city signal bridge | yes (2026-12-08) | **APPROVE WITH FIXES** after an initial **BLOCK** (F1 stale aspect on `ERR`, F2 QNX runs not pinned to 1×); F1–F13 and N1–N5 fixed with tests; open: read timeout in `SubprocessTransport`, N6 (defence in depth) | `security-safety-reviewer` | — | ADR-0012 |
+| 31 | City comparison 07:00–09:00 (MODELED) | yes (2026-12-08) | SUMO programs vs TAZYN fixed vs TAZYN adaptive, same demand and seed: waiting at the 5 crossroads 5.2 / 2.8 / 1.6 veh·h; city-wide 12.2 / 7.4 / 6.2 veh·h; trips completed 4013 / 4002 / 3993 (adaptive −0.5 %, a small regression); 0 monitor violations in 36,000 checks. Assumed demand; host build, not QNX | `python tools/tazyn.py city compare --hours 7-9` | Windows 11, SUMO 1.29.0 | `artifacts/city/taza/compare-h07-09.md` |
+| 32 | City crossroads on the QNX target | **no** | **NOT RUN** — planned Dec 9 (E10): `TAZYN_CITY_QNX`, run pinned to 1× | — | — | — |
 
 ## Known open issues (not regressions; tracked in docs)
 
@@ -55,7 +60,11 @@ Python 3.12.6 (uv 0.9.8) · Node 22.21.0 / npm 11.1.0. **Linux environment:** Do
 
 ## Next actions
 
-1. **Read the Devpost rules manually** and update the submission checklist; confirm deadline, category and video rules.
-2. **Demo polish for the video:** show QNX `STATS` (deadline misses, lateness histogram) on the dashboard; fix the speed
-   slider for realtime sessions; then record the < 3 min video on the QNX path (fresh controller before the session).
-3. **Publish:** set the real git identity, approve the GitHub account/repository, push, and let CI run.
+Day plan: [SENSING_AND_SCALE_PLAN.md](../product/SENSING_AND_SCALE_PLAN.md) (rules verified 2026-12-07; repository
+`FouadABT/tazyn` created and pushed, private until submission).
+
+1. **QNX inside the city (Dec 9):** the five Taza crossroads on controllers running on the QNX 8.0 QEMU target
+   (`TAZYN_CITY_QNX`), city paced at 1×, evidence E10.
+2. **Camera observation contract + virtual cameras (Dec 9)**, bottleneck engine and incidents (Dec 10).
+3. **Demo polish for the video:** QNX `STATS` on the dashboard; speed control for realtime sessions; record the
+   < 3 min video on the QNX path.
