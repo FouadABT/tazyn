@@ -48,6 +48,10 @@ inside the city comes first, and the last three days belong to packaging.
 | Dec 14 | **Submit** (target 19:00 UTC, one day early) | — | Devpost shows "Submitted" |
 | Dec 15 | Buffer only. Hard deadline **14:00 ET = 19:00 UTC = 20:00 Morocco** | — | — |
 
+Dec 7–11 are broken down step by step in [QNX_CITY_INTEGRATION_PLAN.md](QNX_CITY_INTEGRATION_PLAN.md).
+**Revised 2026-12-08:** no hardware; sensing-ready contract, bottleneck engine and multi-city —
+the current day plan is in [SENSING_AND_SCALE_PLAN.md](SENSING_AND_SCALE_PLAN.md).
+
 **Cut order if a day slips:** Codelab → resource manager → incident rerouting advice → signage/parking
 polish. **Never cut:** a city junction on QNX, the safety fallback demo, README build steps, the video, the
 description.

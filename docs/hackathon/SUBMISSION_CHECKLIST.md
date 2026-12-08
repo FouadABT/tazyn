@@ -62,7 +62,7 @@ Last updated: 2026-12-07.
 |---|---|---|---|---|
 | 0 | Registered on Devpost ("Join hackathon") | NOT STARTED (the maintainer's page still showed the "Join hackathon" button on 2026-12-07) | — | Maintainer |
 | 1 | Devpost rules read and checked by a human | DONE 2026-12-07 (maintainer supplied the official text) | summary above | Maintainer |
-| 2 | Public open-source repository | IN PROGRESS: account chosen 2026-12-07 (FouadABT; repo identity set, `origin` = `FouadABT/tazyn`, not created yet). Creating it and pushing need maintainer approval (planned Dec 11) | — | Maintainer |
+| 2 | Public open-source repository | IN PROGRESS: `github.com/FouadABT/tazyn` created by the maintainer 2026-12-07 (**private**) and pushed. Switch to public before submitting (planned Dec 11), then confirm the Apache-2.0 licence shows in the About section | — | Maintainer |
 | 3 | Open-source license | DONE: Apache-2.0 | [LICENSE](../../LICENSE), [NOTICE](../../NOTICE), `license` in `pyproject.toml` and `apps/command-center/package.json` | Maintainer |
 | 4 | Reproducible QNX build instructions naming QNX version, target and toolchain | IN PROGRESS (followed successfully on 2026-12-06 with SDP 8.0 + QEMU under WSL2; README needs a short version stating "QNX SDP 8.0, QEMU x86_64 target, qcc 12.2.0 `gcc_ntox86_64`") | [QNX_SETUP.md](../qnx/QNX_SETUP.md), [QNX_BUILD.md](../qnx/QNX_BUILD.md), [QNX_QEMU.md](../qnx/QNX_QEMU.md) | `qnx-engineer` + Maintainer |
 | 5 | QNX build succeeds | DONE 2026-12-06: qcc 12.2.0 / SDP 8.0, all targets with `-Werror` (QNX_VALIDATION E1–E2). Compile only; on-target run is row 6 | [QNX_VALIDATION.md](../qnx/QNX_VALIDATION.md) E1–E2 | Maintainer (install SDP) |
