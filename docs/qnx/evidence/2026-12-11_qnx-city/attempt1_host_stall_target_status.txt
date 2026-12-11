@@ -1,0 +1,15 @@
+== tazyn_mohammed_v_bir_anzaren
+STATE v=1 t=384408 state=ALL_RED_AFTER_EW mode=ADAPTIVE ns=R ew=R elapsed=1871 green=0 plan_ns=7000 plan_ew=7000 cycle=10 preempt=none contact_age=574 accepted=50 rejected=0 fallbacks=2 fault=none late=0 dropped=0
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=7663 misses=73 late_min_us=204 late_max_us=280196 late_mean_us=2194 hist=0:0:0:130:1236:6001:296
+== tazyn_ibn_khaldoun_11_janvier
+STATE v=1 t=384455 state=ALL_RED_AFTER_EW mode=ADAPTIVE ns=R ew=R elapsed=1872 green=0 plan_ns=7000 plan_ew=7000 cycle=10 preempt=none contact_age=1114 accepted=50 rejected=0 fallbacks=1 fault=none late=0 dropped=0
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=7659 misses=74 late_min_us=159 late_max_us=780775 late_mean_us=1817 hist=0:0:0:1132:3903:2332:292
+== tazyn_sidi_mohamed_el_wahda
+STATE v=1 t=384514 state=NS_GREEN mode=ADAPTIVE ns=G ew=R elapsed=104 green=7000 plan_ns=7000 plan_ew=7000 cycle=11 preempt=none contact_age=1167 accepted=50 rejected=0 fallbacks=1 fault=none late=0 dropped=0
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=7658 misses=65 late_min_us=122 late_max_us=360819 late_mean_us=2172 hist=0:0:0:653:581:6139:285
+== tazyn_rn29_anoual
+STATE v=1 t=384571 state=ALL_RED_AFTER_EW mode=ADAPTIVE ns=R ew=R elapsed=1921 green=0 plan_ns=7000 plan_ew=7000 cycle=10 preempt=none contact_age=1220 accepted=50 rejected=0 fallbacks=1 fault=none late=1 dropped=0
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=7612 misses=73 late_min_us=171 late_max_us=2314921 late_mean_us=2290 hist=0:0:0:918:2029:4375:290
+== tazyn_sidi_mohamed_north
+STATE v=1 t=384623 state=ALL_RED_AFTER_EW mode=ADAPTIVE ns=R ew=R elapsed=1854 green=0 plan_ns=7000 plan_ew=7000 cycle=10 preempt=none contact_age=1268 accepted=50 rejected=0 fallbacks=2 fault=none late=0 dropped=0
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=7670 misses=72 late_min_us=146 late_max_us=325378 late_mean_us=2156 hist=0:0:0:129:740:6521:280

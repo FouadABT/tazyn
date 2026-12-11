@@ -159,3 +159,27 @@ host-to-guest bridge, never on a shared or public network.
 | Controller exits with code 4 | `name_attach` failed. The message names the errno. Check permissions (`PROCMGR_AID_PUBLIC_CHANNEL`). |
 | `WARN pthread_setschedparam(SCHED_FIFO,30) failed` | Missing `PROCMGR_AID_PRIORITY` or priority out of range. Timing evidence is not valid until fixed. |
 | `qnx-deploy` says BLOCKED on Windows | Expected. The deploy script needs a POSIX shell with `ssh`/`scp`. Run it from the Linux host. |
+
+## 9. The Taza city on the QNX target
+
+One `tazyn-controller` per smart crossroad (own `name_attach` name, own `SCHED_FIFO` control thread) and one
+`tazyn-gateway` per controller (ports 7301–7305). The wire protocol is unchanged; SUMO, the optimizer, the API
+and the dashboard run on the lab host and only display or advise.
+
+```bash
+# lab host (WSL2 Ubuntu), SDP sourced, VM booted, from the repository root
+python3 tools/tazyn.py qnx-build
+TAZYN_QNX_USER=qnxuser python3 tools/tazyn.py qnx-city <guest-ip> start    # prints the TAZYN_CITY_QNX value
+TAZYN_CITY_QNX=<value printed above> uv run python -m tazyn_api            # API inside WSL (reaches virbr0)
+# dashboard on Windows: cd apps/command-center && npm run dev  ->  http://127.0.0.1:5310, start a run at x1
+python edge/qnx-tests/record_city_run.py --minutes 11 --out artifacts/evidence/E10   # evidence recorder
+TAZYN_QNX_USER=qnxuser python3 tools/tazyn.py qnx-city <guest-ip> status   # QUERY + STATS per controller
+TAZYN_QNX_USER=qnxuser python3 tools/tazyn.py qnx-city <guest-ip> stop
+```
+
+- The run is pinned to ×1 (the controllers use real time). Each crossroad panel reads "QNX target
+  (gateway-reported)": the platform is what the gateway says about itself, the on-target log is the proof.
+- If the host stalls (SUMO or the API stops for seconds), the QNX controllers stop receiving advice, fall back to
+  their safe fixed plan on their own clock and the display monitor reports what the frozen display missed. Do not
+  load the host during a recording (the first `/api/city/network` request builds the map and is heavy).
+- The five gateways have no authentication and listen on the guest's lab address (T-01): host-to-guest bridge only.

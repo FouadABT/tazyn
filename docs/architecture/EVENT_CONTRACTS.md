@@ -308,7 +308,7 @@ empty value.)
 |---|---|---|
 | stdio | `tazyn-controller-host` stdin/stdout | `SubprocessTransport` reads `HELLO`, then exchanges one line at a time; `close()` sends `QUIT v=1`. |
 | TCP | `tazyn-gateway`, default bind `127.0.0.1`, port `7300` | One client at a time (sequential `accept`, backlog 1). Every line is checked with `wire::parse()`; a line that fails (including over 512 bytes) is answered locally with `ERR v=1 code=PARSE detail=<reason>` and not forwarded. If the controller cannot be reached: `ERR v=1 code=CONTROLLER_UNREACHABLE detail=-` and the connection id is re-opened on the next line. A line whose **parsed** verb is `QUIT` is answered with `BYE v=1` and closes the TCP session; it is never forwarded. Python client: `TcpTransport`, opened by `tazyn_orchestrator.runner.open_qnx_gateway("host:port")`. **No authentication, no encryption.** Not compiled with `qcc` or run; not verified against a real target. |
-| QNX native IPC | name `tazyn_controller` | Section 6. Not compiled with `qcc` or run. |
+| QNX native IPC | name `tazyn_controller` (default) or `tazyn_<slug>` (`--name`, one controller per city crossroad) | Section 6. Built with `qcc` and run on the QNX 8.0 QEMU target ([QNX_VALIDATION](../qnx/QNX_VALIDATION.md)). |
 
 ### 5.10 Golden session
 
@@ -336,8 +336,8 @@ host-GCC preflight syntax check against stub headers, which is not a QNX build).
 
 | Item | Value |
 |---|---|
-| Service name | `tazyn_controller`, registered with `name_attach(NULL, "tazyn_controller", 0)` (local node) |
-| Client connect | `name_open("tazyn_controller", 0)` |
+| Service name | `tazyn_controller` by default, registered with `name_attach(NULL, name, 0)` (local node). `tazyn-controller --name tazyn_<slug>` gives each city crossroad its own name; names must match `tazyn_[a-z0-9_]+` (at most 48 bytes). The wire protocol is unchanged: there is no junction field. |
+| Client connect | `name_open(name, 0)`: `tazyn-gateway --target <name>` (fixed at start, one gateway and one TCP port per controller) and `tazyn-ctl --name <name>` |
 | Message type | `kMsgTypeLine = _IO_MAX + 0x40` (private range above the I/O message range) |
 | Subtype | `kMsgSubtypeV1 = 1` |
 | Request | `struct LineRequest { uint16_t type; uint16_t subtype; uint32_t length; char line[513]; }`, one wire line without newline, NUL-terminated, `length` excludes the NUL |

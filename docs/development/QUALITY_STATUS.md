@@ -43,7 +43,7 @@ Python 3.12.6 (uv 0.9.8) · Node 22.21.0 / npm 11.1.0. **Linux environment:** Do
 | 31 | City comparison 07:00–09:00 (MODELED) | yes (2026-12-08) | SUMO programs vs TAZYN fixed vs TAZYN adaptive, same demand and seed: waiting at the 5 crossroads 5.2 / 2.8 / 1.6 veh·h; city-wide 12.2 / 7.4 / 6.2 veh·h; trips completed 4013 / 4002 / 3993 (adaptive −0.5 %, a small regression); 0 monitor violations in 36,000 checks. Assumed demand; host build, not QNX | `python tools/tazyn.py city compare --hours 7-9` | Windows 11, SUMO 1.29.0 | `artifacts/city/taza/compare-h07-09.md` |
 | 33 | Table-top ESP32 mirror (ADR-0013) | yes (2026-12-09) | **PASS** — 51 unit tests (firmware rules + bridge); bench check on the real board 7/7 (T1: GG refused, replay refused, watchdog 1.16 s, stopped program leaves reds on); live mirror timing T2 (all red 1.81–2.14 s for 2.0 s); safety review APPROVE WITH FIXES, findings 1–7 fixed. Host controllers, not QNX. Open: `RF` aspect not accepted by `JunctionAgent` (ADR-0012 follow-up), pip-audit of pyserial not run | `uv run pytest edge/tabletop-esp32/tests`; `edge/tabletop-esp32/tools/hil_check.py` | Windows 11, Python 3.12.6, ESP32-WROOM-32, MicroPython 1.29.0 | [evidence](../hackathon/evidence/2026-12-09_tabletop/) |
 | 34 | Device hub and cameras (ADR-0014) | yes (2026-12-10) | **PASS** — 15 hub tests and 2 polling-node tests (slots, simulated device follows through all red, cut cable → node flashes red, HTTP-pull lines accepted by a node, silence → all red before green, two pollers held in all red, rate limit, heartbeat expiry, camera counts, conflict alarm, input validation); safety review APPROVE WITH FIXES, findings fixed; end to end on the PC: `http_node --driver print` followed a crossroad (all red → green → yellow). **Not run:** Raspberry Pi GPIO driver, any real camera. Camera data is display only | `uv run pytest services/city-api/tests/test_devices.py`; `python -m tazyn_tabletop.http_node --device signal:rn29-anoual` | Windows 11, Python 3.12.6 | console |
-| 32 | City crossroads on the QNX target | **no** | **NOT RUN** — planned Dec 9 (E10): `TAZYN_CITY_QNX`, run pinned to 1× | — | — | — |
+| 32 | City crossroads on the QNX target | yes (2026-12-11) | **PASS** (E10) — 5 controllers + 5 gateways on the QNX 8.0 QEMU target, 11 min at 1×, 0 monitor violations, 0 fallbacks; first attempt had a host stall (kept as evidence) | `qnx-city <ip> start`; `record_city_run.py --minutes 11` | WSL2 Ubuntu 24.04, qcc 12.2.0, QEMU 10.1.2 + KVM | [QNX_VALIDATION](../qnx/QNX_VALIDATION.md) |
 
 ## Known open issues (not regressions; tracked in docs)
 
@@ -65,8 +65,8 @@ Python 3.12.6 (uv 0.9.8) · Node 22.21.0 / npm 11.1.0. **Linux environment:** Do
 Day plan: [SENSING_AND_SCALE_PLAN.md](../product/SENSING_AND_SCALE_PLAN.md) (rules verified 2026-12-07; repository
 `FouadABT/tazyn` created and pushed, private until submission).
 
-1. **QNX inside the city (Dec 9):** the five Taza crossroads on controllers running on the QNX 8.0 QEMU target
-   (`TAZYN_CITY_QNX`), city paced at 1×, evidence E10.
+1. **Fallback demos on QNX (E11):** optimizer stopped, network to the VM cut, emergency preemption; a status
+   query that does not drain events. (E10, the five crossroads on the QNX target, passed on 2026-12-11.)
 2. **Camera observation contract + virtual cameras (Dec 9)**, bottleneck engine and incidents (Dec 10).
 3. **Demo polish for the video:** QNX `STATS` on the dashboard; speed control for realtime sessions; record the
    < 3 min video on the QNX path.

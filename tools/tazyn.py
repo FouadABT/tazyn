@@ -17,6 +17,7 @@ Commands
   health        query the running API's health endpoint
   qnx-build     cross-compile for QNX 8.0 (requires a sourced QNX SDP environment)
   qnx-deploy    copy QNX binaries to a target and run on-target tests (requires QNX target)
+  qnx-city      <ip> start|status|stop: the 5 Taza crossroad controllers on a QNX target (lab network)
 
 A missing prerequisite is reported as BLOCKED with instructions. Nothing is
 skipped silently, and a missing QNX SDK is never reported as a passing QNX build.
@@ -375,6 +376,18 @@ def cmd_qnx_deploy(args: list[str]) -> int:
     return run(["sh", str(script), args[0], str(BUILD_QNX)], check=False)
 
 
+def cmd_qnx_city(args: list[str]) -> int:
+    """Start, query or stop the 5 Taza crossroad controllers on a QNX 8.0 target (lab network only)."""
+    if len(args) < 2 or args[1] not in ("start", "status", "stop"):
+        raise Blocked("usage: qnx-city <target-ip> start|status|stop")
+    if args[1] == "start":
+        _require_qnx()
+    script = ROOT / "edge" / "qnx-tests" / "deploy_city.sh"
+    if IS_WIN:
+        raise Blocked(f"run {script} from a POSIX shell on the lab host (ssh/scp to the target)")
+    return run(["sh", str(script), args[0], args[1], str(BUILD_QNX)], check=False)
+
+
 COMMANDS = {
     "doctor": cmd_doctor,
     "bootstrap": cmd_bootstrap,
@@ -389,6 +402,7 @@ COMMANDS = {
     "health": cmd_health,
     "qnx-build": cmd_qnx_build,
     "qnx-deploy": cmd_qnx_deploy,
+    "qnx-city": cmd_qnx_city,
 }
 
 

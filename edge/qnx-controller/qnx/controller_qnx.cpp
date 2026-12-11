@@ -13,9 +13,8 @@
 // gateway crashes, this process keeps running and the watchdog moves the
 // controller to FALLBACK when recommendations stop.
 //
-// STATUS: written against the QNX SDP 8.0 documentation; it has NOT yet been
-// compiled with qcc or executed on a QNX target in this repository. See
-// docs/qnx/QNX_VALIDATION.md for the evidence checklist.
+// STATUS: cross-compiled with qcc (QNX SDP 8.0) and run on the QNX 8.0 QEMU target; the evidence
+// and its limits (virtual lab target, not certification) are in docs/qnx/QNX_VALIDATION.md.
 #include <errno.h>
 #include <pthread.h>
 #include <sched.h>
@@ -49,6 +48,7 @@ struct Options {
   int period_ms = 50;
   int priority = 30;  // SCHED_FIFO priority of the control thread (see QNX_BUILD.md)
   bool fault_injection = false;
+  std::string name = tazyn::qnx::kServiceName;  // name_attach() name; one per crossroad on a shared target
 };
 
 std::int64_t timespec_ns(const timespec& t) {
@@ -137,14 +137,19 @@ int main(int argc, char** argv) {
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
     if (a == "--config" && i + 1 < argc) s.opt.config_path = argv[++i];
-    else if (a == "--period-ms" && i + 1 < argc) s.opt.period_ms = std::atoi(argv[++i]);
-    else if (a == "--priority" && i + 1 < argc) s.opt.priority = std::atoi(argv[++i]);
+    else if (a == "--period-ms" && i + 1 < argc) {
+      if (!tazyn::qnx::parse_int_arg(argv[++i], 10, 1000, s.opt.period_ms)) { std::fprintf(stderr, "ERROR --period-ms must be 10..1000\n"); return 2; }
+    } else if (a == "--priority" && i + 1 < argc) {
+      if (!tazyn::qnx::parse_int_arg(argv[++i], 1, 255, s.opt.priority)) { std::fprintf(stderr, "ERROR --priority must be a number\n"); return 2; }
+    }
+    else if (a == "--name" && i + 1 < argc) s.opt.name = argv[++i];
     else if (a == "--allow-fault-injection") s.opt.fault_injection = true;
     else {
-      std::fprintf(stderr, "usage: tazyn-controller [--config FILE] [--period-ms 10..1000] [--priority N] [--allow-fault-injection]\n");
+      std::fprintf(stderr, "usage: tazyn-controller [--config FILE] [--period-ms 10..1000] [--priority N] [--name tazyn_<slug>] [--allow-fault-injection]\n");
       return 2;
     }
   }
+  if (!tazyn::qnx::valid_service_name(s.opt.name.c_str())) { std::fprintf(stderr, "ERROR --name must match tazyn_[a-z0-9_]+ (max 48)\n"); return 2; }
   if (s.opt.period_ms < 10 || s.opt.period_ms > 1000) { std::fprintf(stderr, "ERROR period out of range\n"); return 2; }
 
   TimingConfig cfg;
@@ -164,12 +169,12 @@ int main(int argc, char** argv) {
   ctl.start(0);
   wire::CommandProcessor proc(ctl, wire::ClockMode::Realtime, [&] { return stats.format("qnx"); });
 
-  name_attach_t* attach = name_attach(nullptr, tazyn::qnx::kServiceName, 0);
+  name_attach_t* attach = name_attach(nullptr, s.opt.name.c_str(), 0);
   if (attach == nullptr) {
-    std::fprintf(stderr, "ERROR name_attach(%s): %s\n", tazyn::qnx::kServiceName, std::strerror(errno));
+    std::fprintf(stderr, "ERROR name_attach(%s): %s\n", s.opt.name.c_str(), std::strerror(errno));
     return 4;
   }
-  std::printf("INFO name_attach ok name=%s chid=%d\n", tazyn::qnx::kServiceName, attach->chid);
+  std::printf("INFO name_attach ok name=%s chid=%d\n", s.opt.name.c_str(), attach->chid);
   std::fflush(stdout);
 
   pthread_t tid;

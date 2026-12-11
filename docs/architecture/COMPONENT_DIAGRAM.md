@@ -85,7 +85,7 @@ Notes:
 |---|---|---|---|---|---|
 | Wire protocol v1 over stdio | `tazyn-controller-host` | `tazyn_wire.SubprocessTransport` | Child process stdin/stdout, one line per command | [EVENT_CONTRACTS.md section 5](EVENT_CONTRACTS.md#5-controller-wire-protocol-v1) | n/a (local process) |
 | Wire protocol v1 over TCP | `tazyn-gateway` (QNX) | `tazyn_wire.TcpTransport` (via `open_qnx_gateway()`) | TCP, default `127.0.0.1:7300`, one client at a time | Same, plus gateway-local `HELLO`, local `ERR code=PARSE` for lines that fail `wire::parse()`, `ERR code=CONTROLLER_UNREACHABLE`, local `QUIT` handling | **None** (lab network only) |
-| QNX native IPC | `tazyn-controller` (`name_attach` name `tazyn_controller`, local node) | `tazyn-gateway`, `tazyn-ctl` | `MsgSend` / `MsgReceive` / `MsgReply` | `LineRequest` (type `_IO_MAX + 0x40`, subtype 1), reply = newline-separated lines, max 64 KiB | None (local node; process-level only) |
+| QNX native IPC | `tazyn-controller` (`name_attach` name `tazyn_controller`, or `tazyn_<slug>` with `--name` for one controller per city crossroad; local node) | `tazyn-gateway`, `tazyn-ctl` | `MsgSend` / `MsgReceive` / `MsgReply` | `LineRequest` (type `_IO_MAX + 0x40`, subtype 1), reply = newline-separated lines, max 64 KiB | None (local node; process-level only) |
 | HTTP API | `tazyn_api` (uvicorn, `127.0.0.1:8000`) | Dashboard, `tools/tazyn.py health` | HTTP/JSON | Routes in section 1.1 | **None** (MVP) |
 | Telemetry stream | `tazyn_api` `/ws/telemetry` | Dashboard `useTelemetry()` | WebSocket, JSON text frames | `Runner.frame()` / `apps/command-center/src/lib/types.ts` | **None** |
 | Scenario files | `simulations/scenarios/*.toml` | `tazyn_sim.load_scenario` | File | `tazyn_sim/scenario.py` (`parse_scenario`) | n/a |

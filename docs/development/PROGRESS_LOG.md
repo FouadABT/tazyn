@@ -134,5 +134,17 @@ Concise, chronological. Newest last. Times are approximate (UTC dates).
   missed. The live overlay in a real browser was not verified by screenshot (headless video does not advance).
 - **Behind plan:** the city crossroads on the QNX target (E10) are still not run.
 
+## 2026-12-11 — Phase 12: the five city crossroads on the QNX target (E10)
+- **Front-ends:** `tazyn-controller --name tazyn_<slug>`, `tazyn-gateway --target`, `tazyn-ctl --name`; names
+  limited to `tazyn_[a-z0-9_]+`. Core, transition table and wire protocol unchanged.
+- **Tooling:** `python tools/tazyn.py qnx-city <ip> start|status|stop` (5 controller + gateway pairs, ports
+  7301–7305) and `edge/qnx-tests/record_city_run.py` (evidence recorder with strict pass rules).
+- **Result:** E10 PASS on the QNX 8.0 QEMU target: 11 min at 1×, all 5 crossroads `platform=qnx`, 0 monitor
+  violations, 0 fallbacks; deadline misses 0–1 per controller in ~14 000 loop samples (virtualised).
+- **Reported, not hidden:** the first attempt had a 14 s host stall (controllers fell back safely; display
+  monitor flagged shortened greens); `status` during a run takes events from the monitor
+  ([QNX_VALIDATION](../qnx/QNX_VALIDATION.md)).
+- **Safety review:** APPROVE WITH FIXES, fixes applied; threat model T-01/T-06/T-16 updated.
+
 ## Next
 See the continuation plan in [QUALITY_STATUS](QUALITY_STATUS.md#next-actions).

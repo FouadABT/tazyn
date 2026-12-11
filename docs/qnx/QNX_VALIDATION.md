@@ -16,9 +16,9 @@ it is not a `qcc` build and fills no row below ([QNX_BUILD.md §0](QNX_BUILD.md#
 
 ## Results
 
-Last updated: 2026-12-06. Target: QNX SDP 8.0 **QEMU quick-start image** (`com.qnx.qnx800.quickstart.qemu`,
+Last updated: 2026-12-11. Target: QNX SDP 8.0 **QEMU quick-start image** (`com.qnx.qnx800.quickstart.qemu`,
 labelled *Experimental (8.0 Build 50)* by QNX) under QEMU 10.1.2 + KVM, inside WSL2 Ubuntu 24.04 on Windows 11
-([audit §8](../development/ENVIRONMENT_AUDIT.md#8-update-2026-12-06--linux-lab-host-in-wsl2)). All rows E1–E9 have
+([audit §8](../development/ENVIRONMENT_AUDIT.md#8-update-2026-12-06--linux-lab-host-in-wsl2)). All rows E1–E10 have
 evidence. This is a **virtual lab target**: it demonstrates QNX compilation, execution, scheduling and IPC, not
 real-time performance on production hardware, and passing tests are not certification.
 
@@ -33,6 +33,28 @@ real-time performance on production hardware, and passing tests are not certific
 | E7 | Timing stats after 60 s | `STATS v=1 ...` from step 4: `samples`, `misses`, `late_max_us`, `hist` | **PASS** — 1244 samples, **0 misses** (25 ms budget); lateness mean/max 783 µs / 3.59 ms (run1), 1256 µs / 5.44 ms (run2). *Virtualised* (QEMU/KVM in WSL2 on Hyper-V): not a hardware real-time figure | same |
 | E8 | Gateway reachable from host | `nc <guest-ip> 7300` transcript ([QNX_QEMU.md §7](QNX_QEMU.md#7-verify-host-to-guest-tcp-gateway)) | **PASS** — HELLO/STATE over TCP; `" QUIT v=1"` (leading-space bypass attempt) ends only the TCP session, controller keeps running; malformed line → `ERR code=PARSE` | [E8](evidence/2026-12-06_qnx-target/E8_gateway_tcp.txt) |
 | E9 | Live demo run against the QNX controller | API started with `TAZYN_QNX_GATEWAY=<guest-ip>:7300`; screen recording plus `/api/health`; see note below | **PASS** (screenshots; video not yet recorded) — `qnx_controller_connected: true`, banner "QNX 8.0 target controller (lab)", clock realtime, ADAPTIVE; 360 s run: 113 recommendations accepted, 0 fallbacks, monitor 709 checks / 0 violations | [JSON](evidence/2026-12-06_qnx-target/E9_api_health_and_state.json), [overview](evidence/2026-12-06_qnx-target/E9_dashboard_overview.png), [safety](evidence/2026-12-06_qnx-target/E9_dashboard_safety.png) |
+| E10 | The 5 Taza smart crossroads decided by 5 controllers on the target | `qnx-city <ip> start`, API with `TAZYN_CITY_QNX`, run at ×1, `edge/qnx-tests/record_city_run.py --minutes 11` ([QNX_QEMU §9](QNX_QEMU.md#9-the-taza-city-on-the-qnx-target)) | **PASS** 2026-12-11 — 5 `tazyn-controller` processes, each with its own `name_attach` name and a `SCHED_FIFO` 30 control thread (`pidin`: `30f`), 5 gateways on 7301–7305, as non-root `qnxuser`. 11 min, 660 samples: every crossroad `platform=qnx`, 0 lost, 2717 controller checks and 2717 display checks each, **0 violations**, 221–223 recommendations accepted, 0 rejected, 0 fallbacks. On-target `STATS` after the run: ~14 000 loop samples per controller, deadline misses 0, 1, 0, 0, 0 (25 ms budget), worst wake-up lateness 7.8–31.5 ms. *Virtualised* (QEMU/KVM in WSL2): not a hardware real-time figure, not certification | [start log](evidence/2026-12-11_qnx-city/E10_city_start_on_target.log), [summary](evidence/2026-12-11_qnx-city/E10_summary.txt), [samples](evidence/2026-12-11_qnx-city/E10_samples.jsonl), [STATS after](evidence/2026-12-11_qnx-city/E10_target_status_after.txt), [screenshot](evidence/2026-12-11_qnx-city/E10_dashboard_city.png) |
+
+**Findings from the city run on the target (2026-12-11):**
+- **First attempt, not clean (kept as evidence).** A screenshot tool made the API build the city map for the
+  first time during the run; the API and the VM stalled for about 14 s (laptop under load). The controllers
+  stopped receiving advice, went to FALLBACK and kept their safe plan (1–2 fallbacks each); their own `STATS`
+  show 65–74 missed deadlines and wake-ups up to 2.3 s late in that period, so on this laptop the virtual
+  target does stall when the host is starved. The display monitor reported 3 "displayed green too short"
+  per crossroad (the frozen display missed part of a green); the controller-rule monitors reported 0.
+  [samples](evidence/2026-12-11_qnx-city/attempt1_host_stall_samples.jsonl),
+  [target counters](evidence/2026-12-11_qnx-city/attempt1_host_stall_target_status.txt).
+- **`qnx-city status` during a run disturbs the monitor.** A controller hands its event backlog to whichever
+  client asks next. The `status` query taken 5 s **after** the recording ended landed 21 ms after a
+  green→yellow change on one crossroad and took that event; the bridge's monitor then reported
+  "trace consistency" and "INV-2 yellow interval 10500 ms" for that crossroad (visible in the screenshot,
+  taken later still). The controller's own counters show no late loop (0 misses, 7.8 ms worst lateness) and
+  the display monitor saw a legal sequence. Use `status` only before or after a monitored run. Open item: a
+  query that does not drain events (a wire-protocol change).
+- Safety review of the `--name` / `--target` flags and scripts: APPROVE WITH FIXES, all fixes applied
+  (exact `policy=SCHED_FIFO` check, gateway start verified, pid checked before kill, stop verified, failures
+  propagate, strict numeric arguments, IPv4-only target). Not done: a host test for the name check (QNX-only
+  header) and on-target negative tests for the gateway.
 
 **Findings from the first on-target runs (2026-12-06):**
 - The first live session attached to a controller that was already running; the Python monitor assumed a fresh

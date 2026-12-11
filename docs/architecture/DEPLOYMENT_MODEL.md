@@ -149,7 +149,7 @@ These are observations from the code. Items fixed since the first review are lis
 | Provenance through the gateway names the gateway (`impl=tazyn-gateway`), not the controller; `platform=qnx` is the gateway's own claim. | `Runner.frame()`, gateway `HELLO` |
 | The simulator advances by `step_ms` per step, paced by `LiveSession.sleep()` at speed 1; it is not synchronised to the controller clock beyond that. | `Runner.step()`, `live.py` |
 | Only the live API session can use the gateway. `tazyn_orchestrator run/bench`, `run_scenario()` and the integration tests always use the host controller. | `runner.py`, `__main__.py` |
-| No authentication or encryption on the gateway; any local QNX process can send any verb to `tazyn_controller`. | `gateway_qnx.cpp`, `controller_qnx.cpp` |
+| No authentication or encryption on the gateway; any local QNX process can send any verb to `tazyn_controller` or to a per-crossroad `tazyn_<slug>` controller (city mode: five controllers, five gateways on ports 7301–7305, [QNX_QEMU §9](../qnx/QNX_QEMU.md#9-the-taza-city-on-the-qnx-target)). | `gateway_qnx.cpp`, `controller_qnx.cpp` |
 | The orchestrator never sends `HB`. | `runner.py` |
 
 | Fixed (in source; not compiled with `qcc` or run) | Location |

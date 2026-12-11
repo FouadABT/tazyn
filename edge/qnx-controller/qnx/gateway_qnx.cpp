@@ -5,12 +5,17 @@
 // each one to tazyn-controller with MsgSend(). It holds no control logic and
 // no controller state; all validation happens in the controller.
 //
+// One gateway serves exactly ONE controller, chosen at start with --target
+// (default tazyn_controller). A network client cannot choose or change the
+// target: a city with several crossroads runs one gateway per controller, each
+// on its own port.
+//
 // SECURITY: there is no authentication or encryption yet (see
 // docs/safety/THREAT_MODEL.md, T-01). Bind only to an isolated lab network.
 // Never expose this port to a public or municipal network.
 //
-// STATUS: written against the QNX SDP 8.0 documentation; NOT yet compiled
-// with qcc or run on a QNX target. See docs/qnx/QNX_VALIDATION.md.
+// STATUS: cross-compiled with qcc (QNX SDP 8.0) and run on the QNX 8.0 QEMU target; the evidence
+// and its limits (virtual lab target, not certification) are in docs/qnx/QNX_VALIDATION.md.
 #include <arpa/inet.h>
 #include <errno.h>
 #include <netinet/in.h>
@@ -43,9 +48,9 @@ bool send_all(int fd, const char* p, std::size_t n) {
 }
 
 // Returns false if the controller cannot be reached (caller reports and retries).
-bool forward(int& coid, const std::string& line, std::string& out) {
+bool forward(const char* target, int& coid, const std::string& line, std::string& out) {
   if (coid < 0) {
-    coid = name_open(tazyn::qnx::kServiceName, 0);
+    coid = name_open(target, 0);
     if (coid < 0) return false;
   }
   tazyn::qnx::LineRequest req{};
@@ -69,15 +74,20 @@ bool forward(int& coid, const std::string& line, std::string& out) {
 int main(int argc, char** argv) {
   const char* bind_addr = "127.0.0.1";
   int port = 7300;
+  const char* target = tazyn::qnx::kServiceName;
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
     if (a == "--bind" && i + 1 < argc) bind_addr = argv[++i];
-    else if (a == "--port" && i + 1 < argc) port = std::atoi(argv[++i]);
+    else if (a == "--port" && i + 1 < argc) {
+      if (!tazyn::qnx::parse_int_arg(argv[++i], 1024, 65535, port)) { std::fprintf(stderr, "ERROR --port must be 1024..65535\n"); return 2; }
+    }
+    else if (a == "--target" && i + 1 < argc) target = argv[++i];
     else {
-      std::fprintf(stderr, "usage: tazyn-gateway [--bind ADDR] [--port N]\n");
+      std::fprintf(stderr, "usage: tazyn-gateway [--bind ADDR] [--port N] [--target tazyn_<slug>]\n");
       return 2;
     }
   }
+  if (!tazyn::qnx::valid_service_name(target)) { std::fprintf(stderr, "ERROR --target must match tazyn_[a-z0-9_]+ (max 48)\n"); return 2; }
 
   int srv = ::socket(AF_INET, SOCK_STREAM, 0);
   if (srv < 0) { std::perror("socket"); return 3; }
@@ -89,7 +99,7 @@ int main(int argc, char** argv) {
   if (::inet_pton(AF_INET, bind_addr, &addr.sin_addr) != 1) { std::fprintf(stderr, "ERROR bad --bind\n"); return 2; }
   if (::bind(srv, reinterpret_cast<sockaddr*>(&addr), sizeof addr) < 0) { std::perror("bind"); return 3; }
   if (::listen(srv, 1) < 0) { std::perror("listen"); return 3; }
-  std::printf("INFO tazyn-gateway listening on %s:%d (NO AUTH — lab network only)\n", bind_addr, port);
+  std::printf("INFO tazyn-gateway listening on %s:%d target=%s (NO AUTH — lab network only)\n", bind_addr, port, target);
   std::fflush(stdout);
 
   int coid = -1;
@@ -129,7 +139,7 @@ int main(int argc, char** argv) {
           send_all(cli, bye, std::strlen(bye));
           open = false;
           break;
-        } else if (!forward(coid, line, out)) {
+        } else if (!forward(target, coid, line, out)) {
           out = "ERR v=1 code=CONTROLLER_UNREACHABLE detail=-\n";
         }
         if (!send_all(cli, out.data(), out.size())) { open = false; break; }

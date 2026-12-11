@@ -1,0 +1,17 @@
+date_utc=
+== tazyn_mohammed_v_bir_anzaren
+STATE v=1 t=700570 state=EW_YELLOW mode=ADAPTIVE ns=R ew=Y elapsed=1968 green=0 plan_ns=7000 plan_ew=10000 cycle=25 preempt=none contact_age=1501 accepted=223 rejected=0 fallbacks=0 fault=none late=0 dropped=0
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=14012 misses=0 late_min_us=172 late_max_us=10756 late_mean_us=639 hist=0:0:0:3844:9301:862:5
+== tazyn_ibn_khaldoun_11_janvier
+STATE v=1 t=700617 state=EW_GREEN mode=ADAPTIVE ns=R ew=G elapsed=6915 green=7000 plan_ns=7000 plan_ew=7000 cycle=26 preempt=none contact_age=2548 accepted=223 rejected=0 fallbacks=0 fault=none late=0 dropped=0
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=14012 misses=1 late_min_us=422 late_max_us=31487 late_mean_us=823 hist=0:0:0:50:12087:1866:9
+== tazyn_sidi_mohamed_el_wahda
+STATE v=1 t=700674 state=EW_GREEN mode=ADAPTIVE ns=R ew=G elapsed=4423 green=7000 plan_ns=7000 plan_ew=7000 cycle=26 preempt=none contact_age=1842 accepted=224 rejected=0 fallbacks=0 fault=none late=0 dropped=0
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=14014 misses=0 late_min_us=149 late_max_us=9748 late_mean_us=635 hist=0:0:0:4132:8943:937:2
+== tazyn_rn29_anoual
+STATE v=1 t=700722 state=EW_GREEN mode=ADAPTIVE ns=R ew=G elapsed=5628 green=7000 plan_ns=7000 plan_ew=7000 cycle=26 preempt=none contact_age=149 accepted=225 rejected=0 fallbacks=0 fault=none late=0 dropped=0
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=14015 misses=0 late_min_us=435 late_max_us=23715 late_mean_us=828 hist=0:0:0:63:11884:2063:5
+== tazyn_sidi_mohamed_north
+STATE v=1 t=700773 state=EW_YELLOW mode=ADAPTIVE ns=R ew=Y elapsed=21 green=0 plan_ns=7000 plan_ew=7000 cycle=26 preempt=none contact_age=2187 accepted=225 rejected=0 fallbacks=0 fault=none late=0 dropped=0
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=14015 misses=0 late_min_us=146 late_max_us=7815 late_mean_us=501 hist=0:0:0:8910:4705:395:5
+RESULT city_status=PASS

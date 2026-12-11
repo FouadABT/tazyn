@@ -5,8 +5,10 @@
 //
 //   tazyn-ctl "QUERY v=1"
 //   tazyn-ctl "STATS v=1"
+//   tazyn-ctl --name tazyn_rn29_anoual "QUERY v=1"     (one controller per crossroad)
 //
-// STATUS: NOT yet compiled with qcc or run on a QNX target. See QNX_VALIDATION.md.
+// STATUS: cross-compiled with qcc (QNX SDP 8.0) and run on the QNX 8.0 QEMU target; the evidence
+// and its limits (virtual lab target, not certification) are in docs/qnx/QNX_VALIDATION.md.
 #include <errno.h>
 #include <sys/dispatch.h>
 #include <sys/neutrino.h>
@@ -19,8 +21,15 @@
 #include "qnx_ipc.hpp"
 
 int main(int argc, char** argv) {
-  if (argc != 2) {
-    std::fprintf(stderr, "usage: tazyn-ctl \"<VERB> v=1 ...\"\n");
+  const char* name = tazyn::qnx::kServiceName;
+  if (argc == 4 && std::strcmp(argv[1], "--name") == 0) {
+    name = argv[2];
+    argv += 2;
+    argc -= 2;
+  }
+  // A leftover option ("tazyn-ctl --name", "--help") must never be sent to a controller as a line.
+  if (argc != 2 || std::strncmp(argv[1], "--", 2) == 0 || !tazyn::qnx::valid_service_name(name)) {
+    std::fprintf(stderr, "usage: tazyn-ctl [--name tazyn_<slug>] \"<VERB> v=1 ...\"\n");
     return 2;
   }
   std::string line = argv[1];
@@ -28,10 +37,9 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "ERROR line too long\n");
     return 2;
   }
-  int coid = name_open(tazyn::qnx::kServiceName, 0);
+  int coid = name_open(name, 0);
   if (coid < 0) {
-    std::fprintf(stderr, "ERROR name_open(%s): %s (is tazyn-controller running?)\n",
-                 tazyn::qnx::kServiceName, std::strerror(errno));
+    std::fprintf(stderr, "ERROR name_open(%s): %s (is tazyn-controller running?)\n", name, std::strerror(errno));
     return 3;
   }
   tazyn::qnx::LineRequest req{};
