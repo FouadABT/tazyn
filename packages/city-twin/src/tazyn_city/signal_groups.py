@@ -222,3 +222,42 @@ def build_signal_maps(net: sumolib.net.Net, smart: list[dict[str, Any]], out_dir
 
 def load_signal_maps(out_dir: Path) -> list[SignalGroupMap]:
     return [SignalGroupMap.from_dict(d) for d in json.loads((out_dir / MAP_FILE).read_text(encoding="utf-8"))]
+
+
+def signal_heads(net: sumolib.net.Net, m: SignalGroupMap) -> list[dict[str, Any]]:
+    """Where to draw the signals of one crossroad on the map: one head per incoming road.
+
+    Each head sits just right of the road's stop line (the end of its lanes) and lists the SUMO link indexes
+    it governs, so the dashboard colours it from the *displayed* link states. Drawing only; never used to
+    decide anything.
+    """
+    by_edge: dict[str, list[LinkMap]] = {}
+    for link in m.links:
+        by_edge.setdefault(link.from_edge, []).append(link)
+    heads = []
+    for edge_id, links in by_edge.items():
+        lanes = net.getEdge(edge_id).getLanes()
+        right, left = lanes[0].getShape(), lanes[-1].getShape()  # SUMO lane 0 is the rightmost
+        (ax, ay), (bx, by) = right[-2], right[-1]
+        n = math.hypot(bx - ax, by - ay) or 1.0
+        ux, uy = (bx - ax) / n, (by - ay) / n  # direction of travel at the stop line
+        w0, wn = lanes[0].getWidth() / 2, lanes[-1].getWidth() / 2
+        lx, ly = left[-1]
+        heads.append(
+            {
+                "edge": edge_id,
+                "group": links[0].group,
+                "approach": links[0].approach,
+                "links": sorted(link.index for link in links),
+                "x": round(bx + uy * (w0 + 1.5), 1),  # right-hand side of the road, facing the traffic
+                "y": round(by - ux * (w0 + 1.5), 1),
+                "dir": [round(ux, 3), round(uy, 3)],
+                "stop": [
+                    round(bx + uy * w0, 1),
+                    round(by - ux * w0, 1),
+                    round(lx - uy * wn, 1),
+                    round(ly + ux * wn, 1),
+                ],
+            }
+        )
+    return heads

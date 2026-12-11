@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Street } from "./city";
-import { indexStreets, lanesText, nearestStreet, streetStyle } from "./roads";
+import { indexStreets, lanesText, nearestStreet, offsetLine, smoothLine, streetStyle } from "./roads";
 
 const street = (over: Partial<Street>): Street => ({
   k: "residential",
@@ -36,5 +36,50 @@ describe("road helpers", () => {
     expect(nearestStreet(idx, 50, 4, 10)?.n).toBe("A");
     expect(nearestStreet(idx, 50, 47, 10)?.n).toBe("B");
     expect(nearestStreet(idx, 50, 25, 10)).toBeNull();
+  });
+});
+
+describe("smooth street drawing", () => {
+  const distToPolyline = (x: number, y: number, p: number[]) => {
+    let best = Infinity;
+    for (let i = 0; i + 3 < p.length; i += 2) {
+      const [ax, ay, bx, by] = [p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!];
+      const L = (bx - ax) ** 2 + (by - ay) ** 2 || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L));
+      best = Math.min(best, Math.hypot(x - (ax + t * (bx - ax)), y - (ay + t * (by - ay))));
+    }
+    return best;
+  };
+
+  it("keeps straight two-point streets and the end points", () => {
+    expect(smoothLine([0, 0, 100, 0])).toEqual([0, 0, 100, 0]);
+    const s = smoothLine([0, 0, 50, 0, 50, 50]);
+    expect(s.slice(0, 2)).toEqual([0, 0]);
+    expect(s.slice(-2)).toEqual([50, 50]);
+  });
+
+  it("rounds a right-angle corner but stays within a few metres of the simulated road", () => {
+    const p = [0, 0, 50, 0, 50, 50];
+    const s = smoothLine(p, 8);
+    expect(s.length).toBeGreaterThan(p.length);
+    for (let i = 0; i < s.length; i += 2) expect(distToPolyline(s[i]!, s[i + 1]!, p)).toBeLessThan(3);
+    expect(s.some((v, i) => i % 2 === 0 && v === 50 && s[i + 1] === 0)).toBe(false); // the sharp corner is gone
+  });
+
+  it("never cuts more than half of a short segment (neighbouring corners do not overlap)", () => {
+    const p = [0, 0, 4, 0, 4, 4, 8, 4];
+    const s = smoothLine(p, 8);
+    for (let i = 0; i < s.length; i += 2) expect(distToPolyline(s[i]!, s[i + 1]!, p)).toBeLessThan(1.5);
+  });
+
+  it("skips repeated points", () => {
+    expect(() => smoothLine([0, 0, 10, 0, 10, 0, 20, 0])).not.toThrow();
+  });
+
+  it("offsets a polyline sideways by the given distance", () => {
+    expect(offsetLine([0, 0, 10, 0], 2)).toEqual([0, 2, 10, 2]);
+    const o = offsetLine([0, 0, 10, 0, 10, 10], 1);
+    expect(o.slice(0, 2)).toEqual([0, 1]);
+    expect(o.slice(-2)).toEqual([9, 10]);
   });
 });

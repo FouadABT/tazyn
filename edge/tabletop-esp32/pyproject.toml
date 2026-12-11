@@ -1,0 +1,17 @@
+[project]
+name = "tazyn-tabletop"
+version = "0.1.0"
+description = "TAZYN table-top crossroad: PC bridge that mirrors one city crossroad's controller decision onto an ESP32 model"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = ["pyserial>=3.5"]
+
+[project.optional-dependencies]
+pi = ["gpiozero>=2.0"]  # Raspberry Pi GPIO driver of http_node (not run on hardware yet)
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tazyn_tabletop"]

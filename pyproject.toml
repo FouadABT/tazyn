@@ -15,6 +15,7 @@ dependencies = [
   "tazyn-api",
   "tazyn-city",
   "tazyn-agents",
+  "tazyn-tabletop",
 ]
 
 [dependency-groups]
@@ -39,6 +40,7 @@ members = [
   "services/city-api",
   "packages/city-twin",
   "services/city-agents",
+  "edge/tabletop-esp32",
 ]
 
 [tool.uv.sources]
@@ -50,6 +52,7 @@ tazyn-orchestrator = { workspace = true }
 tazyn-api = { workspace = true }
 tazyn-city = { workspace = true }
 tazyn-agents = { workspace = true }
+tazyn-tabletop = { workspace = true }
 
 [tool.ruff]
 line-length = 120
@@ -61,11 +64,12 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
 ignore = ["S101"]  # assert is fine in tests
 
 [tool.ruff.lint.isort]
-known-first-party = ["tazyn_contracts", "tazyn_sim", "tazyn_wire", "tazyn_optimizer", "tazyn_orchestrator", "tazyn_api", "tazyn_city", "tazyn_agents"]
+known-first-party = ["tazyn_contracts", "tazyn_sim", "tazyn_wire", "tazyn_optimizer", "tazyn_orchestrator", "tazyn_api", "tazyn_city", "tazyn_agents", "tazyn_tabletop"]
 
 [tool.ruff.lint.per-file-ignores]
 "tools/*" = ["S603", "S607"]          # the task runner intentionally runs subprocesses
 "**/tests/**" = ["S", "B011", "E501"]
+"edge/tabletop-esp32/src/tazyn_tabletop/node_logic.py" = ["UP"]  # must stay valid MicroPython
 "services/simulation-orchestrator/**" = ["S603", "S607"]  # git rev-parse for benchmark provenance
 ".claude/hooks/*" = ["S603", "S607"]
 
@@ -79,6 +83,7 @@ testpaths = [
   "services/city-api/tests",
   "packages/city-twin/tests",
   "services/city-agents/tests",
+  "edge/tabletop-esp32/tests",
   "tests",
 ]
 addopts = "-q --strict-markers"

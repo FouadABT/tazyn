@@ -21,8 +21,9 @@ from typing import Any
 import sumolib
 
 from .config import CityConfig
+from .signal_groups import build_group_map, signal_heads
 
-GEOMETRY_VERSION = 4
+GEOMETRY_VERSION = 5  # 5: signal heads per incoming road at smart crossroads
 _TAGS = ("lanes", "lanes:forward", "lanes:backward", "maxspeed", "oneway")
 
 
@@ -50,7 +51,7 @@ def network_geometry(cfg: CityConfig, net_path: Path) -> dict[str, Any]:
         geo = json.loads(cache.read_text(encoding="utf-8"))
         if geo.get("version") == GEOMETRY_VERSION:
             return geo
-    net = sumolib.net.readNet(str(net_path))
+    net = sumolib.net.readNet(str(net_path), withPrograms=True)
     tags = osm_way_tags(cfg.osm_path)
     lane_cap = cfg.network.lane_capacity_vph
     xmin, ymin, xmax, ymax = net.getBoundary()
@@ -107,6 +108,7 @@ def network_geometry(cfg: CityConfig, net_path: Path) -> dict[str, Any]:
     smart = json.loads((net_path.parent / "smart_junctions.json").read_text(encoding="utf-8"))
     for j in smart:
         j["x"], j["y"] = (round(v, 1) for v in net.getNode(j["sumo_id"]).getCoord())
+        j["heads"] = signal_heads(net, build_group_map(net, j["id"], j["sumo_id"]))
     geo = {
         "version": GEOMETRY_VERSION,
         "city": cfg.city.id,

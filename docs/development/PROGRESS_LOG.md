@@ -101,5 +101,38 @@ Concise, chronological. Newest last. Times are approximate (UTC dates).
   −69 % (adaptive) versus SUMO's programs, mostly from a shorter cycle under light assumed demand; trips completed
   −0.5 % with adaptive (regression, reported).
 
+## 2026-12-09 — Phase 10: table-top crossroad (ESP32) and signal heads on the map (ADR-0013)
+- **Board:** the maintainer's ESP32 starter kit (ESP-WROOM-32, MicroPython 1.29.0) drives six LEDs and an SG90
+  barrier servo. A PC bridge mirrors one Taza smart crossroad's displayed aspects onto it. Neither the bridge
+  nor the ESP32 decides; QNX does not drive its pins.
+- **Safety review: APPROVE WITH FIXES.** Main finding: a host city run catching up after a lag could make the
+  model skip a yellow. Fixed with tests:
+  - frozen or jumping city clock → flashing red, plus a display-sequence guard;
+  - 2 s all-red re-sync;
+  - `FAULT_ALL_RED` → flashing red;
+  - firmware leaves the reds on if its program stops;
+  - bounded input on the node;
+  - loopback-only API.
+- **Bench evidence:**
+  - T1: 7/7 on the real board (watchdog 1.16 s).
+  - T2: live mirror timings, with an API restart handled as flashing red → all red → re-sync.
+- **Dashboard map:**
+  - Street level: one signal head and a coloured stop line per incoming road.
+  - City level: NS and EW heads per crossroad.
+  - Lamps come from the displayed link states.
+
+## 2026-12-10 — Phase 11: map polish, device hub and cameras (ADR-0014)
+- **Map:** drawn at screen pixel density with rounded street corners, pavement edges and lane markings
+  (illustrative, from lane counts); panning reuses the cached layer; new vehicle models; restyled dashboard.
+- **Device hub:** every smart crossroad has a signal-device slot and a camera slot (not connected / simulated /
+  real). Links: USB bridge (ESP32, verified), HTTP pull (`tazyn_tabletop.http_node`, verified on a PC with the
+  console driver; Raspberry Pi GPIO driver not run on hardware), simulated devices with a "cut cable" demo.
+- **Cameras:** counts-only observation contract; simulated cameras count vehicles near their crossroad; real
+  camera nodes can push counts. Display only, not an optimizer input.
+- **Footage demo:** a CC0 roundabout clip from Wikimedia Commons with in-browser motion detection (no trained
+  model). Checked offline on the clip's frames: at 12.5 s, 8 boxes, all on moving cars; 2 slow or stopped cars
+  missed. The live overlay in a real browser was not verified by screenshot (headless video does not advance).
+- **Behind plan:** the city crossroads on the QNX target (E10) are still not run.
+
 ## Next
 See the continuation plan in [QUALITY_STATUS](QUALITY_STATUS.md#next-actions).

@@ -22,6 +22,23 @@ export interface Street {
   cap: number;
 }
 
+/** One signal head per incoming road at a smart crossroad (drawing only). */
+export interface SignalHead {
+  edge: string;
+  group: "NS" | "EW";
+  /** where the traffic comes from: N, S, E or W */
+  approach: string;
+  /** SUMO link indexes this head governs (its lamp follows the displayed link states) */
+  links: number[];
+  /** head position, just right of the stop line */
+  x: number;
+  y: number;
+  /** direction of travel at the stop line (unit vector) */
+  dir: [number, number];
+  /** stop line across the lanes: x0, y0, x1, y1 */
+  stop: [number, number, number, number];
+}
+
 export interface SmartJunction {
   id: string;
   name: string;
@@ -30,6 +47,7 @@ export interface SmartJunction {
   incoming: number;
   x: number;
   y: number;
+  heads?: SignalHead[];
 }
 
 export interface CityNetwork {
@@ -230,7 +248,69 @@ export const cityApi = {
   ask: (question: string, role: string) => post<{ id: number }>("/api/agents/ask", { question, role }),
   job: (id: number) => get<AgentJob>(`/api/agents/job/${id}`),
   speed: (speed: number) => post("/api/city/speed", { speed }),
+  devices: () => get<DevicesState>("/api/devices"),
+  simulateDevice: (id: string, on: boolean, link_cut = false) =>
+    post(`/api/devices/${encodeURIComponent(id)}/simulate`, { on, link_cut }),
 };
+
+/** A signal-display device slot of one smart crossroad (ESP32, Raspberry Pi, ... or simulated). */
+export interface SignalDevice {
+  id: string;
+  junction_id: string;
+  name: string;
+  mode: "none" | "simulated" | "external";
+  hardware: string;
+  transport: string;
+  connected: boolean;
+  age_s: number | null;
+  /** what the device shows: NS then EW, each G, Y, R or F (flashing red); "" if unknown */
+  shown: string;
+  link: string;
+  errors: number;
+  commanded: string;
+  reason: string;
+  link_cut: boolean;
+  /** the device itself reports green/yellow on both groups: shown as an alarm */
+  conflict: boolean;
+}
+
+export interface CameraDevice {
+  id: string;
+  junction_id: string;
+  name: string;
+  mode: "none" | "simulated" | "external";
+  hardware: string;
+  transport: string;
+  connected: boolean;
+  age_s: number | null;
+  observation: {
+    counts: Record<string, number>;
+    total: number;
+    stopped: number;
+    confidence: number;
+    source: "simulated" | "reported";
+  } | null;
+  /** simulated cameras only: [dx, dy, heading, type code, km/h] relative to the crossroad */
+  detections: [number, number, number, string, number][];
+  radius_m: number;
+  x: number;
+  y: number;
+}
+
+export interface DevicesState {
+  run: { status: string; speed: number; clock: string | null };
+  signals: SignalDevice[];
+  cameras: CameraDevice[];
+  summary: {
+    signals_connected: number;
+    signals_external: number;
+    signals_total: number;
+    cameras_connected: number;
+    cameras_external: number;
+    cameras_total: number;
+  };
+  note: string;
+}
 
 export interface CityPoint {
   t: number;

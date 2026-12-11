@@ -115,3 +115,64 @@ export function nearestStreet(idx: StreetIndex, x: number, y: number, maxDist: n
   }
   return best;
 }
+
+/** Round the corners of a street polyline (flat [x0, y0, x1, y1, ...], metres) for drawing.
+ * Each corner is replaced by a quadratic curve that starts and ends at most `radius` metres from the corner
+ * (and at most half of each adjacent segment), so the drawn road stays within a couple of metres of the
+ * simulated lanes and the vehicles on them. End points are kept. */
+export function smoothLine(p: number[], radius = 8, steps = 5): number[] {
+  const n = p.length / 2;
+  if (n < 3) return p;
+  const out = [p[0]!, p[1]!];
+  for (let i = 1; i < n - 1; i++) {
+    const ax = p[2 * i - 2]!;
+    const ay = p[2 * i - 1]!;
+    const bx = p[2 * i]!;
+    const by = p[2 * i + 1]!;
+    const cx = p[2 * i + 2]!;
+    const cy = p[2 * i + 3]!;
+    const la = Math.hypot(ax - bx, ay - by);
+    const lc = Math.hypot(cx - bx, cy - by);
+    if (la < 1e-6 || lc < 1e-6) continue; // repeated point
+    const da = Math.min(radius, la / 2) / la;
+    const dc = Math.min(radius, lc / 2) / lc;
+    const p1x = bx + (ax - bx) * da;
+    const p1y = by + (ay - by) * da;
+    const p2x = bx + (cx - bx) * dc;
+    const p2y = by + (cy - by) * dc;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const u = 1 - t;
+      out.push(u * u * p1x + 2 * u * t * bx + t * t * p2x, u * u * p1y + 2 * u * t * by + t * t * p2y);
+    }
+  }
+  out.push(p[2 * n - 2]!, p[2 * n - 1]!);
+  return out;
+}
+
+/** The polyline shifted sideways by `d` metres (positive = left of the drawing direction), using the average
+ * direction of the two segments at each point so joins stay smooth (no sawtooth at bends). */
+export function offsetLine(p: number[], d: number): number[] {
+  const n = p.length / 2;
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) {
+    let tx = 0;
+    let ty = 0;
+    for (const [a, b] of [
+      [i - 1, i],
+      [i, i + 1],
+    ] as const) {
+      if (a < 0 || b >= n) continue;
+      const dx = p[2 * b]! - p[2 * a]!;
+      const dy = p[2 * b + 1]! - p[2 * a + 1]!;
+      const l = Math.hypot(dx, dy);
+      if (l > 1e-9) {
+        tx += dx / l;
+        ty += dy / l;
+      }
+    }
+    const l = Math.hypot(tx, ty) || 1;
+    out.push(p[2 * i]! - (ty / l) * d, p[2 * i + 1]! + (tx / l) * d);
+  }
+  return out;
+}

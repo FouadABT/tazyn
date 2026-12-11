@@ -77,12 +77,12 @@ Moroccan city** built with the same commands (stretch goal).
 | ✅ Dec 8 | Smart-signal bridge on host: the 5 Taza crossroads switch by TAZYN controllers; conflict-validated signal-group maps ([QNX_CITY_INTEGRATION_PLAN.md](QNX_CITY_INTEGRATION_PLAN.md) phase 1) |
 | Dec 9 | Crossroads on the **QNX 8.0 target** (evidence E10); **camera observation contract** + SUMO virtual cameras at the 5 crossroads and city entries, feeding the optimizer and the dashboard camera layer |
 | Dec 10 | **Bottleneck engine** + city overview; incidents (accident / closed street) and the fallback demos on QNX (E11); agent tools `bottlenecks`, `camera_counts` |
-| Dec 11 | `live` ingest endpoint accepting the same contract (+ contract test); second city (stretch); README; safety review; **feature freeze** |
+| Dec 11 | `live` ingest endpoint accepting the same contract (+ contract test); **table-top crossroad with the ESP32 kit** ([TABLETOP_ESP32.md](../hackathon/TABLETOP_ESP32.md), first live source); second city (stretch); README; safety review; **feature freeze** |
 | Dec 12 | Video |
 | Dec 13 | Devpost text; fresh-clone rehearsal; repository public |
 | Dec 14 | Submit |
 
-**Cut order:** second city → QNX supervisor / resource manager → incident rerouting advice → five QNX
+**Cut order:** second city → ESP32 table-top → QNX supervisor / resource manager → incident rerouting advice → five QNX
 crossroads (keep at least one). **Never cut:** a crossroad on QNX, the camera contract with virtual cameras,
 the bottleneck view, the fallback demo.
 

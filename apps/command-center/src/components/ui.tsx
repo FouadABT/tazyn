@@ -9,12 +9,12 @@ export function Panel({ title, children, aside, className = "" }: {
   className?: string;
 }) {
   return (
-    <section className={`rounded-md border border-slate-800 bg-slate-900/60 ${className}`} aria-label={title}>
-      <header className="flex items-center justify-between border-b border-slate-800 px-3 py-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">{title}</h2>
+    <section className={`panel ${className}`} aria-label={title}>
+      <header className="panel-head">
+        <h2 className="panel-title">{title}</h2>
         {aside}
       </header>
-      <div className="p-3">{children}</div>
+      <div className="p-4">{children}</div>
     </section>
   );
 }
@@ -47,7 +47,7 @@ const TONE: Record<Tone, string> = {
 
 export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[11px] ${TONE[tone]}`}>
+    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[11px] ${TONE[tone]}`}>
       {children}
     </span>
   );

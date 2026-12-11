@@ -1,0 +1,14 @@
+D1 — polling node end to end on a PC (2026-12-10, Windows 11, Python 3.12.6; host controllers, NOT QNX; no hardware)
+Setup: API on 127.0.0.1:8000, city run taza 08:00 at x1, signals=tazyn, strategy=queue-weighted.
+Node: tazyn_tabletop.http_node Node + network_loop (period 0.15 s, lamps refreshed every 50 ms), device signal:rn29-anoual.
+Check: every change of what the node shows, for 120 s, tested with bridge.legal_successor(); a return from
+flashing red must go to all red first.
+Shown (seconds since start, NS+EW; F = flashing red):
+0.0 FF, 0.2 RR, 2.3 GR, 4.0 YR, 7.8 RR, 9.8 RG, 16.9 RY, 21.0 RR, 23.0 GR, 29.8 YR, 33.9 RR, 36.0 RG, 43.0 RY,
+46.9 RR, 49.0 GR, 56.0 YR, 59.8 RR, 61.8 RG, 68.9 RY, 73.0 RR, 74.8 GR, 81.9 YR, 86.0 RR, 88.0 RG, 94.9 RY,
+98.8 RR, 100.8 GR, 108.0 YR, 111.8 RR, 113.9 RG
+Result: illegal transitions 0; re-syncs after start 0; commands refused by the node 0.
+Before the fixes of the safety review (same check, period 0.25 s): two GR -> RR jumps without yellow were
+observed when the relay re-synced; a re-sync now sends flashing red first. With period 0.25 s the relay also
+re-synced spuriously when the API answered 0.4-0.8 s late ("device was silent"); default period is now 0.15 s.
+Not covered: Raspberry Pi GPIO driver (never run on hardware), any real camera.

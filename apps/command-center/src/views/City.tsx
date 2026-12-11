@@ -20,13 +20,17 @@ import {
   indexStreets,
   lanesText,
   nearestStreet,
+  offsetLine,
+  smoothLine,
   streetStyle,
   totalLanes,
 } from "../lib/roads";
 import { type Proj, VEHICLE_KINDS, type Vehicle, drawVehicle, interpolate, speedColour, sx, sy, toWorld } from "../lib/cars";
 import { SIGN_LABEL, type Sign, drawSign } from "../lib/signs";
+import { LAMP_COLOUR, drawSignalHead, groupAspect, headAspect } from "../lib/signals";
 
 const SPEEDS = [1, 5, 10, 30, 60] as const;
+const ASPHALT = "#2a3446";
 const TILT_DEG = 52;
 export type CarStyle = "paint" | "speed";
 export interface Layers {
@@ -34,6 +38,19 @@ export interface Layers {
   population: boolean;
   parking: boolean;
   places: boolean;
+}
+
+/** The cached street layer and the view it was drawn for. */
+interface StreetLayer {
+  bmp: HTMLCanvasElement;
+  scale: number;
+  ox: number;
+  oy: number;
+  k: number;
+  margin: number;
+  /** logical size of the layer, view + margins */
+  w: number;
+  h: number;
 }
 
 interface View {
@@ -70,19 +87,33 @@ function CityMap({
   /** fly the camera to this world point at street level (n changes on every request) */
   focus: { x: number; y: number; n: number } | null;
 }) {
-  const index = useMemo(() => indexStreets(net.streets), [net]);
+  // Streets with rounded corners (drawing only; the simulation keeps SUMO's exact lanes).
+  const smooth = useMemo(() => net.streets.map((s) => (s.p.length > 4 ? { ...s, p: smoothLine(s.p) } : s)), [net]);
+  const index = useMemo(() => indexStreets(smooth), [smooth]);
   const [hover, setHover] = useState<{ s: Street; x: number; y: number } | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const streets = useRef<HTMLCanvasElement | null>(null);
+  const streets = useRef<StreetLayer | null>(null);
   const [size, setSize] = useState({ w: 900, h: 640 });
   const [view, setView] = useState<View | null>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
+  // Draw at the screen's real pixel density (sharp lines on scaled laptop screens), capped for speed.
+  const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
   const k = tilt ? Math.cos((TILT_DEG * Math.PI) / 180) : 1;
-  const proj = useMemo<Proj | null>(
-    () => (view ? { ...view, k, lift: tilt ? view.scale * Math.sin((TILT_DEG * Math.PI) / 180) : 0 } : null),
-    [view, k, tilt],
+  const project = useCallback(
+    (v: View | null): Proj | null =>
+      v ? { ...v, k, lift: tilt ? v.scale * Math.sin((TILT_DEG * Math.PI) / 180) : 0 } : null,
+    [k, tilt],
   );
+  const proj = useMemo(() => project(view), [project, view]);
+  // The street layer is expensive (5,000+ streets): redraw it only once panning or zooming pauses. In between,
+  // the last layer is moved and scaled with the view, so dragging stays fluid.
+  const [settled, setSettled] = useState<View | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(view), 120);
+    return () => clearTimeout(t);
+  }, [view]);
+  const sproj = useMemo(() => project(settled), [project, settled]);
 
   // Responsive canvas size.
   useEffect(() => {
@@ -102,25 +133,60 @@ function CityMap({
   // Street level: ~3.2 px per metre, so cars are drawn at close to their real size.
   useEffect(() => {
     if (!focus) return;
-    const scale = 4;
+    const scale = 5;
     setView({ scale, ox: size.w / 2 - focus.x * scale, oy: size.h * 0.55 + focus.y * scale * k });
   }, [focus, size, k]);
 
-  // Static street layer, redrawn only when the view changes.
+  // World bounding box of every street, to skip the ones outside the drawn area.
+  const boxes = useMemo(
+    () =>
+      smooth.map((s) => {
+        let x0 = Infinity;
+        let y0 = Infinity;
+        let x1 = -Infinity;
+        let y1 = -Infinity;
+        for (let i = 0; i < s.p.length; i += 2) {
+          x0 = Math.min(x0, s.p[i]!);
+          x1 = Math.max(x1, s.p[i]!);
+          y0 = Math.min(y0, s.p[i + 1]!);
+          y1 = Math.max(y1, s.p[i + 1]!);
+        }
+        return [x0, y0, x1, y1] as const;
+      }),
+    [smooth],
+  );
+
+  // Static street layer: drawn at screen pixel density with a margin around the view (so a pan shows streets
+  // at once), in batches (one stroke per style instead of one per street), only when the view settles.
   useEffect(() => {
-    if (!proj) return;
+    const sp = sproj;
+    if (!sp) return;
+    const M = Math.round(Math.max(size.w, size.h) * 0.3);
+    const W = size.w + 2 * M;
+    const H = size.h + 2 * M;
     const off = document.createElement("canvas");
-    off.width = size.w;
-    off.height = size.h;
+    off.width = Math.round(W * dpr);
+    off.height = Math.round(H * dpr);
     const g = off.getContext("2d");
     if (!g) return;
-    const sky = g.createLinearGradient(0, 0, 0, size.h);
+    g.setTransform(dpr, 0, 0, dpr, M * dpr, M * dpr); // logical pixels; (0, 0) = top-left of the view
+    g.imageSmoothingQuality = "high";
+    const sky = g.createLinearGradient(0, -M, 0, size.h + M);
     sky.addColorStop(0, tilt ? "#060b16" : "#0b1220");
     sky.addColorStop(1, "#0b1220");
     g.fillStyle = sky;
-    g.fillRect(0, 0, size.w, size.h);
+    g.fillRect(-M, -M, W, H);
     g.lineCap = "round";
     g.lineJoin = "round";
+    // visible world window (+20 m) for culling
+    const wx0 = (-M - sp.ox) / sp.scale - 20;
+    const wx1 = (size.w + M - sp.ox) / sp.scale + 20;
+    const wy0 = (sp.oy - (size.h + M)) / (sp.scale * sp.k) - 20;
+    const wy1 = (sp.oy + M) / (sp.scale * sp.k) + 20;
+    const visible = (i: number) => {
+      const b = boxes[i]!;
+      return b[2] >= wx0 && b[0] <= wx1 && b[3] >= wy0 && b[1] <= wy1;
+    };
     if (layers.population) {
       // ESTIMATED residents per cell (spread by residential street length): darker violet = more people.
       const half = net.population.cell_m / 2;
@@ -128,116 +194,140 @@ function CityMap({
       for (const [cx, cy, n] of net.population.cells) {
         g.fillStyle = `rgba(168,85,247,${(0.08 + 0.55 * Math.sqrt(n / max)).toFixed(3)})`;
         g.beginPath();
-        g.moveTo(sx(proj, cx - half), sy(proj, cy - half));
-        g.lineTo(sx(proj, cx + half), sy(proj, cy - half));
-        g.lineTo(sx(proj, cx + half), sy(proj, cy + half));
-        g.lineTo(sx(proj, cx - half), sy(proj, cy + half));
+        g.moveTo(sx(sp, cx - half), sy(sp, cy - half));
+        g.lineTo(sx(sp, cx + half), sy(sp, cy - half));
+        g.lineTo(sx(sp, cx + half), sy(sp, cy + half));
+        g.lineTo(sx(sp, cx - half), sy(sp, cy + half));
         g.closePath();
         g.fill();
-        if (proj.scale * net.population.cell_m > 46) {
+        if (sp.scale * net.population.cell_m > 46) {
           g.fillStyle = "rgba(233,213,255,0.85)";
           g.font = "10px sans-serif";
-          g.fillText(String(n), sx(proj, cx) - 10, sy(proj, cy) + 3);
+          g.fillText(String(n), sx(sp, cx) - 10, sy(sp, cy) + 3);
         }
       }
     }
-    // Thin roads first so main roads are drawn on top.
-    const order = [...net.streets].sort((a, b) => totalLanes(a) - totalLanes(b) || (a.k === "residential" ? -1 : 1));
-    const trace = (q: number[]) => {
-      g.beginPath();
-      g.moveTo(sx(proj, q[0]!), sy(proj, q[1]!));
-      for (let i = 2; i < q.length; i += 2) g.lineTo(sx(proj, q[i]!), sy(proj, q[i + 1]!));
+    // Batches in drawing order: thin roads first so main roads are drawn on top.
+    const order = smooth
+      .map((s, i) => ({ s, i }))
+      .filter(({ i }) => visible(i))
+      .sort((a, b) => totalLanes(a.s) - totalLanes(b.s) || (a.s.k === "residential" ? -1 : 1));
+    type Batch = { colour: string; width: number; alpha: number; path: Path2D };
+    const batches = new Map<string, Batch>();
+    const add = (colour: string, width: number, alpha: number, q: number[]) => {
+      const key = `${colour}|${width.toFixed(2)}|${alpha}`;
+      let b = batches.get(key);
+      if (!b) batches.set(key, (b = { colour, width, alpha, path: new Path2D() }));
+      b.path.moveTo(sx(sp, q[0]!), sy(sp, q[1]!));
+      for (let i = 2; i < q.length; i += 2) b.path.lineTo(sx(sp, q[i]!), sy(sp, q[i + 1]!));
     };
-    if (proj.scale >= 0.9) {
-      // Street level: asphalt at real width (3.2 m per lane), centre line, junction areas, then the mode colour.
-      const laneM = 3.2;
-      g.strokeStyle = "#283142";
-      for (const s of order) {
-        g.lineWidth = Math.max(2, totalLanes(s) * laneM * proj.scale);
-        trace(s.p);
-        g.stroke();
+    const flush = (dash: number[] = []) => {
+      g.setLineDash(dash);
+      for (const b of batches.values()) {
+        g.globalAlpha = b.alpha;
+        g.strokeStyle = b.colour;
+        g.lineWidth = b.width;
+        g.stroke(b.path);
       }
-      g.setLineDash([3 * proj.scale, 3 * proj.scale]);
-      g.strokeStyle = "rgba(226,232,240,0.75)";
-      g.lineWidth = Math.max(1, 0.15 * proj.scale);
-      for (const s of order) {
-        if (s.l[1] === 0) continue;
-        trace(s.p);
-        g.stroke();
-      }
+      batches.clear();
       g.setLineDash([]);
-      g.fillStyle = "#283142";
+      g.globalAlpha = 1;
+    };
+    if (sp.scale >= 0.9) {
+      // Street level: asphalt at real width (3.2 m per lane), junction areas, centre line, then the mode colour
+      // as kerb lines along both sides.
+      const laneM = 3.2;
+      // pavement edge (1.4 m each side) under the asphalt, so every road has a clean border
+      for (const { s } of order) add("#141b29", Math.max(3, (totalLanes(s) * laneM + 2.8) * sp.scale), 1, s.p);
+      flush();
+      const junctions = new Path2D();
       for (const q of net.junctions) {
-        trace(q);
-        g.closePath();
-        g.fill();
+        junctions.moveTo(sx(sp, q[0]!), sy(sp, q[1]!));
+        for (let i = 2; i < q.length; i += 2) junctions.lineTo(sx(sp, q[i]!), sy(sp, q[i + 1]!));
+        junctions.closePath();
       }
-      for (const s of order) {
-        const st = streetStyle(s, mode, proj.scale);
-        if (mode === "class" && (s.k === "residential" || s.k === "service" || s.k === "living_street")) continue;
-        // road-class / lanes / speed colour as kerb lines along both sides
-        g.globalAlpha = mode === "class" ? 0.55 : st.alpha;
-        g.strokeStyle = st.colour;
-        g.lineWidth = Math.max(1, 0.35 * proj.scale);
-        const half = (totalLanes(s) * laneM) / 2;
-        for (const side of [-1, 1]) {
-          g.save();
-          g.beginPath();
-          const q = s.p;
-          for (let i = 0; i + 1 < q.length; i += 2) {
-            const j = i + 2 < q.length ? i : i - 2; // segment direction at this point
-            const dx = q[j + 2]! - q[j]!;
-            const dy = q[j + 3]! - q[j + 1]!;
-            const n = Math.hypot(dx, dy) || 1;
-            const ox = (-dy / n) * half * side;
-            const oy = (dx / n) * half * side;
-            const px = sx(proj, q[i]! + ox);
-            const py = sy(proj, q[i + 1]! + oy);
-            if (i === 0) g.moveTo(px, py);
-            else g.lineTo(px, py);
+      g.strokeStyle = "#141b29"; // round-joined outlines soften the junction polygons' corners
+      g.lineWidth = Math.max(2, 4.4 * sp.scale);
+      g.stroke(junctions);
+      for (const { s } of order) add(ASPHALT, Math.max(2, totalLanes(s) * laneM * sp.scale), 1, s.p);
+      flush();
+      g.fillStyle = ASPHALT;
+      g.fill(junctions);
+      g.strokeStyle = ASPHALT;
+      g.lineWidth = Math.max(1, 1.6 * sp.scale);
+      g.stroke(junctions);
+      // Road markings (drawn from lane counts; illustrative, not surveyed): lane dividers, then the line between
+      // the two directions (solid on roads with 4+ lanes, dashed otherwise).
+      const mark = Math.max(1, 0.14 * sp.scale);
+      for (const { s } of order) {
+        const total = totalLanes(s);
+        const split = ((s.l[0] - s.l[1]) / 2) * laneM; // left edge of the forward lanes
+        if (sp.scale >= 1.6) {
+          for (let i = 1; i < total; i++) {
+            const o = total * laneM * 0.5 - i * laneM;
+            if (s.l[1] !== 0 && Math.abs(o - split) < 0.01) continue;
+            add("rgba(226,232,240,0.38)", mark, 1, offsetLine(s.p, o));
           }
-          g.stroke();
-          g.restore();
         }
       }
-    } else {
-      for (const s of order) {
-        const st = streetStyle(s, mode, proj.scale);
-        g.globalAlpha = st.alpha;
-        g.strokeStyle = st.colour;
-        g.lineWidth = st.width;
-        trace(s.p);
-        g.stroke();
+      flush([2.5 * sp.scale, 5 * sp.scale]);
+      for (const { s } of order) {
+        if (s.l[1] === 0 || totalLanes(s) >= 4) continue;
+        add("rgba(241,245,249,0.8)", mark, 1, offsetLine(s.p, ((s.l[0] - s.l[1]) / 2) * laneM));
       }
+      flush([3 * sp.scale, 3 * sp.scale]);
+      for (const { s } of order) {
+        if (s.l[1] === 0 || totalLanes(s) < 4) continue;
+        add("rgba(241,245,249,0.85)", mark * 1.3, 1, offsetLine(s.p, ((s.l[0] - s.l[1]) / 2) * laneM));
+      }
+      flush();
+      for (const { s } of order) {
+        if (mode === "class" && (s.k === "residential" || s.k === "service" || s.k === "living_street")) continue;
+        const st = streetStyle(s, mode, sp.scale);
+        const half = (totalLanes(s) * laneM) / 2;
+        const w = Math.max(1, 0.35 * sp.scale);
+        const a = mode === "class" ? 0.55 : st.alpha;
+        add(st.colour, w, a, offsetLine(s.p, half));
+        add(st.colour, w, a, offsetLine(s.p, -half));
+      }
+      flush();
+    } else {
+      // dark outline under every street, so overlapping lines stay readable
+      for (const { s } of order) add("#05080f", streetStyle(s, mode, sp.scale).width + 2.2, 1, s.p);
+      flush();
+      for (const { s } of order) {
+        const st = streetStyle(s, mode, sp.scale);
+        add(st.colour, st.width, st.alpha, s.p);
+      }
+      flush();
     }
-    g.globalAlpha = 1;
     if (layers.places) {
       g.font = "10px sans-serif";
       for (const poi of net.pois) {
-        const px = sx(proj, poi.x);
-        const py = sy(proj, poi.y);
-        if (px < 0 || py < 0 || px > size.w || py > size.h) continue;
+        const px = sx(sp, poi.x);
+        const py = sy(sp, poi.y);
+        if (px < -M || py < -M || px > size.w + M || py > size.h + M) continue;
         g.fillStyle = "#fbbf24";
         g.beginPath();
         g.arc(px, py, 3, 0, Math.PI * 2);
         g.fill();
-        if (proj.scale > 0.35) {
+        if (sp.scale > 0.35) {
           g.fillStyle = "#fde68a";
           g.fillText(poi.name || poi.kind.replace("_", " "), px + 5, py + 3);
         }
       }
     }
-    if (layers.signs && proj.scale >= 1.1) {
+    if (layers.signs && sp.scale >= 1.1) {
       // far signs first so nearer ones overlap them in the tilted view
       for (const s of [...signs].sort((a, b) => b.y - a.y)) {
-        const px = sx(proj, s.x);
-        const py = sy(proj, s.y);
-        if (px < -20 || py < -10 || px > size.w + 20 || py > size.h + 60) continue;
-        drawSign(g, proj, s);
+        const px = sx(sp, s.x);
+        const py = sy(sp, s.y);
+        if (px < -M || py < -M || px > size.w + M || py > size.h + M) continue;
+        drawSign(g, sp, s);
       }
     }
-    streets.current = off;
-  }, [net, proj, size, mode, tilt, layers, signs]);
+    streets.current = { bmp: off, scale: sp.scale, ox: sp.ox, oy: sp.oy, k: sp.k, margin: M, w: W, h: H };
+  }, [net, smooth, boxes, sproj, size, dpr, mode, tilt, layers, signs]);
 
   // Frames arrive a few times per second; keep the last two so cars glide between them.
   const frames = useRef<{ prev: Map<string, Vehicle>; curr: Vehicle[]; tPrev: number; tCurr: number; simT: number }>({
@@ -259,22 +349,31 @@ function CityMap({
     st.simT = f.t_s;
   }, [snap]);
 
-  const live = useRef({ proj, snap, carStyle, net, layers });
-  live.current = { proj, snap, carStyle, net, layers };
+  const live = useRef({ proj, snap, carStyle, net, layers, size, dpr });
+  live.current = { proj, snap, carStyle, net, layers, size, dpr };
 
-  // Animation loop (~30 fps): cached streets, then cars back-to-front, then smart junctions.
+  // Animation loop (~60 fps): cached streets (moved/scaled with the view until they are redrawn), then cars
+  // back-to-front, then smart junctions.
   useEffect(() => {
     let raf = 0;
     let last = 0;
     const draw = (now: number) => {
       raf = requestAnimationFrame(draw);
-      if (now - last < 33) return;
+      if (now - last < 15) return;
       last = now;
       const c = canvas.current;
       const g = c?.getContext("2d");
-      const { proj: pj, snap: sn, carStyle: cs, net: nt, layers: ly } = live.current;
-      if (!c || !g || !pj || !streets.current) return;
-      g.drawImage(streets.current, 0, 0);
+      const { proj: pj, snap: sn, carStyle: cs, net: nt, layers: ly, size: sz, dpr: r } = live.current;
+      const L = streets.current;
+      if (!c || !g || !pj || !L) return;
+      g.setTransform(r, 0, 0, r, 0, 0);
+      g.imageSmoothingQuality = "high";
+      g.fillStyle = "#0b1220";
+      g.fillRect(0, 0, sz.w, sz.h);
+      if (Math.abs(pj.k - L.k) < 1e-9) {
+        const f = pj.scale / L.scale; // 1 when the layer matches the view; otherwise a pan/zoom in progress
+        g.drawImage(L.bmp, pj.ox - f * (L.ox + L.margin), pj.oy - f * (L.oy + L.margin), L.w * f, L.h * f);
+      }
       const st = frames.current;
       const span = Math.max(60, Math.min(1200, st.tCurr - st.tPrev || 200));
       const cars = interpolate(st.prev, st.curr, Math.min(1, (now - st.tCurr) / span));
@@ -297,7 +396,7 @@ function CityMap({
       for (const [id, x, y, v, a, kind] of cars) {
         const px = sx(pj, x);
         const py = sy(pj, y);
-        if (px < -20 || py < -20 || px > c.width + 20 || py > c.height + 20) continue;
+        if (px < -20 || py < -20 || px > sz.w + 20 || py > sz.h + 20) continue;
         drawVehicle(g, pj, x, y, a, kind, id, v < 5, cs === "speed" ? speedColour(v) : undefined);
       }
       const f = sn?.frame;
@@ -307,7 +406,7 @@ function CityMap({
         for (const pa of nt.parking) {
           const px = sx(pj, pa.x);
           const py = sy(pj, pa.y);
-          if (px < -30 || py < -30 || px > c.width + 30 || py > c.height + 30) continue;
+          if (px < -30 || py < -30 || px > sz.w + 30 || py > sz.h + 30) continue;
           const o = occ.get(pa.id);
           const used = o ? (o.occupied + o.heading) / pa.capacity : 0;
           g.fillStyle = used >= 1 ? "#dc2626" : used >= 0.85 ? "#d97706" : "#2563eb";
@@ -326,32 +425,70 @@ function CityMap({
           }
         }
       }
+      // Smart crossroads. Street level: a signal head and a coloured stop line on every incoming road, lit from
+      // the link states the city displays. City level: one pole with an NS head and an EW head.
+      const street = pj.scale >= 0.9;
       for (const j of nt.smart_junctions) {
-        const state = f?.signals.find((s) => s.id === j.id)?.state ?? "";
+        const sig = f?.signals.find((s) => s.id === j.id);
+        const heads = j.heads ?? [];
         const jx = sx(pj, j.x);
         const jy = sy(pj, j.y);
-        const lamp = state.includes("y") ? "#f59e0b" : state ? "#22c55e" : "#64748b";
-        g.lineWidth = 2.5;
-        g.strokeStyle = "#38bdf8";
-        g.beginPath();
-        g.ellipse(jx, jy, 11, 11 * pj.k, 0, 0, Math.PI * 2);
-        g.stroke();
-        const poleH = 14 + pj.lift * 4;
-        g.strokeStyle = "#cbd5e1";
-        g.lineWidth = 1.5;
-        g.beginPath();
-        g.moveTo(jx, jy);
-        g.lineTo(jx, jy - poleH);
-        g.stroke();
-        g.fillStyle = "#0f172a";
-        g.fillRect(jx - 4, jy - poleH - 11, 8, 13);
-        g.fillStyle = lamp;
-        g.beginPath();
-        g.arc(jx, jy - poleH - 4.5, 2.6, 0, Math.PI * 2);
-        g.fill();
-        g.fillStyle = "#e2e8f0";
-        g.font = "11px sans-serif";
-        g.fillText(j.name.split(" × ")[0]!.replace("Avenue ", "Av. "), jx + 8, jy - poleH - 2);
+        if (jx < -80 || jy < -80 || jx > sz.w + 80 || jy > sz.h + 80) continue;
+        const tazyn = sig?.controlled_by === "tazyn" && !!sig.controller;
+        const lost = tazyn && !!sig?.controller?.lost;
+        if (street && heads.length) {
+          const lampH = Math.max(18, Math.min(40, pj.scale * 6.5));
+          for (const h of heads) {
+            const a = headAspect(sig?.state, h.links);
+            const [x0, y0, x1, y1] = h.stop;
+            g.strokeStyle = a === "?" ? "#64748b" : LAMP_COLOUR[a];
+            g.lineWidth = Math.max(3, 0.9 * pj.scale);
+            g.beginPath();
+            g.moveTo(sx(pj, x0), sy(pj, y0));
+            g.lineTo(sx(pj, x1), sy(pj, y1));
+            g.stroke();
+            drawSignalHead(g, sx(pj, h.x), sy(pj, h.y) - pj.lift * 3, lampH, a);
+            if (pj.scale > 2.2) {
+              g.fillStyle = "#cbd5e1";
+              g.font = "bold 10px sans-serif";
+              g.fillText(h.group, sx(pj, h.x) + lampH * 0.3, sy(pj, h.y) - pj.lift * 3 - lampH * 0.4);
+            }
+          }
+        } else {
+          g.lineWidth = 2.5;
+          g.strokeStyle = tazyn ? "#38bdf8" : "#64748b";
+          g.beginPath();
+          g.ellipse(jx, jy, 11, 11 * pj.k, 0, 0, Math.PI * 2);
+          g.stroke();
+          const poleH = 14 + pj.lift * 4;
+          g.strokeStyle = "#cbd5e1";
+          g.lineWidth = 1.5;
+          g.beginPath();
+          g.moveTo(jx, jy);
+          g.lineTo(jx, jy - poleH);
+          g.stroke();
+          const lampH = 22;
+          drawSignalHead(g, jx - 7, jy - poleH, lampH, groupAspect(sig, heads, "NS"));
+          drawSignalHead(g, jx + 7, jy - poleH, lampH, groupAspect(sig, heads, "EW"));
+          g.fillStyle = "#94a3b8";
+          g.font = "8px sans-serif";
+          g.textAlign = "center";
+          g.fillText("NS", jx - 7, jy - poleH - lampH - 3);
+          g.fillText("EW", jx + 7, jy - poleH - lampH - 3);
+          g.textAlign = "start";
+        }
+        const label = street ? j.name : j.name.split(" × ")[0]!.replace("Avenue ", "Av. ");
+        const who = !sig ? "" : lost ? " · controller LOST (all red)" : tazyn ? " · decided by TAZYN" : " · SUMO program";
+        g.font = street ? "bold 12px sans-serif" : "11px sans-serif";
+        const text = label + who;
+        const tx = street ? jx - g.measureText(text).width / 2 : jx + 12;
+        const ty = street ? jy - 60 - pj.lift * 3 : jy - (14 + pj.lift * 4 + 12);
+        if (street) {
+          g.fillStyle = "rgba(2,6,23,0.82)";
+          g.fillRect(tx - 6, ty - 13, g.measureText(text).width + 12, 18);
+        }
+        g.fillStyle = lost ? "#fca5a5" : "#e2e8f0";
+        g.fillText(text, tx, ty);
       }
     };
     raf = requestAnimationFrame(draw);
@@ -366,11 +503,11 @@ function CityMap({
     <div ref={wrap} className="relative w-full">
       <canvas
         ref={canvas}
-        width={size.w}
-        height={size.h}
+        width={Math.round(size.w * dpr)}
+        height={Math.round(size.h * dpr)}
         role="img"
         aria-label={`Live ${tilt ? "2.5D" : "top-down"} map of ${net.name}: ${snap?.frame?.stats.on_network ?? 0} simulated vehicles on the real street network`}
-        className="w-full cursor-grab rounded border border-slate-800 active:cursor-grabbing"
+        className="w-full cursor-grab rounded-lg border border-white/10 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.8)] active:cursor-grabbing"
         onWheel={(e) => {
           const b = e.currentTarget.getBoundingClientRect();
           zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, (e.clientX - b.left) * (size.w / b.width), (e.clientY - b.top) * (size.h / b.height));
@@ -420,13 +557,32 @@ function CityMap({
           </dl>
         </div>
       )}
-      <div className="absolute right-2 top-2 flex gap-1">
-        <button className="btn" aria-label="Zoom in" onClick={() => zoomAt(1.4, size.w / 2, size.h / 2)}>+</button>
-        <button className="btn" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.4, size.w / 2, size.h / 2)}>−</button>
-        <button className="btn" onClick={() => setView(fit(net, size.w, size.h, 2.8, k))}>Centre</button>
-        <button className="btn" onClick={() => setView(fit(net, size.w, size.h, 1, k))}>Whole commune</button>
+      <div aria-hidden="true" className="map-vignette pointer-events-none absolute inset-0 rounded-lg" />
+      <div className="glass absolute left-3 top-3 flex items-stretch gap-4 px-3 py-2" aria-label="City now">
+        <div>
+          <div className="hud-label">City time</div>
+          <div className="font-mono text-xl font-semibold tabular-nums text-sky-300">{snap?.frame?.clock ?? "--:--:--"}</div>
+        </div>
+        {(
+          [
+            ["Vehicles", snap?.frame?.stats.on_network],
+            ["Mean km/h", snap?.frame?.stats.mean_speed_kmh],
+            ["Queuing", snap?.frame?.stats.stopped],
+          ] as const
+        ).map(([label, v]) => (
+          <div key={label} className="hidden border-l border-white/10 pl-4 sm:block">
+            <div className="hud-label">{label}</div>
+            <div className="font-mono text-xl tabular-nums text-slate-100">{v ?? "–"}</div>
+          </div>
+        ))}
       </div>
-      <p className="absolute bottom-1 left-2 text-[11px] text-slate-400">{net.attribution} · scroll to zoom, drag to move</p>
+      <div className="glass absolute right-3 top-3 flex gap-1 p-1">
+        <button className="btn-ghost" aria-label="Zoom in" onClick={() => zoomAt(1.4, size.w / 2, size.h / 2)}>+</button>
+        <button className="btn-ghost" aria-label="Zoom out" onClick={() => zoomAt(1 / 1.4, size.w / 2, size.h / 2)}>−</button>
+        <button className="btn-ghost" onClick={() => setView(fit(net, size.w, size.h, 2.8, k))}>Centre</button>
+        <button className="btn-ghost" onClick={() => setView(fit(net, size.w, size.h, 1, k))}>Whole commune</button>
+      </div>
+      <p className="absolute bottom-2 left-3 rounded bg-slate-950/60 px-1.5 py-0.5 text-[11px] text-slate-400">{net.attribution} · scroll to zoom, drag to move</p>
     </div>
   );
 }
@@ -632,7 +788,7 @@ export function City() {
             <li>cars in realistic colours · <span className="text-red-400">red tail-lights</span> = stopped / queuing (&lt; 5 km/h)</li>
           )}
           <li className="text-slate-500">cars drawn ~larger than real when zoomed out</li>
-          <li><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full border-2 border-sky-400" />smart crossroads (lamp: green = running, amber = yellow phase)</li>
+          <li><span className="mr-1 inline-block h-2.5 w-2.5 rounded-full border-2 border-sky-400" />smart crossroads: NS and EW signal heads as displayed (zoom in for one head and stop line per road)</li>
         </ul>
         {mode !== "class" && (
           <ul className="mt-1 flex flex-wrap gap-3 text-xs text-slate-400" aria-label={`${MODE_LABEL[mode]} legend`}>
@@ -689,7 +845,7 @@ export function City() {
           </fieldset>
           <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
             <label className="flex flex-col gap-1">
-              <span className="text-xs text-slate-400">Smart crossroads decided by</span>
+              <span className="text-xs text-slate-400">Signals decided by</span>
               <select
                 className="ctl"
                 value={signalMode}

@@ -1,0 +1,66 @@
+ 88013.109  host: Windows-11-10.0.26300-SP0 / Python 3.12.6 / port COM4
+ 88013.171  <- S seq=None link=lost shown=FF barrier=up errors=0
+ 88013.687  <- S seq=None link=lost shown=FF barrier=up errors=0
+ 88014.171  <- S seq=None link=lost shown=FF barrier=up errors=0
+ 88014.609  CHECK PASS: boot state is link lost (flashing red)
+ 88014.609  -> A 1796777627145 G R
+ 88014.687  <- S seq=1796777627145 link=ok shown=GR barrier=up errors=0
+ 88014.859  -> A 1796777627146 G R
+ 88015.109  -> A 1796777627147 G R
+ 88015.187  <- S seq=1796777627147 link=ok shown=GR barrier=up errors=0
+ 88015.359  -> A 1796777627148 G R
+ 88015.625  -> A 1796777627149 Y R
+ 88015.703  <- S seq=1796777627149 link=ok shown=YR barrier=up errors=0
+ 88015.890  -> A 1796777627150 Y R
+ 88016.156  -> A 1796777627151 Y R
+ 88016.218  <- S seq=1796777627151 link=ok shown=YR barrier=up errors=0
+ 88016.421  -> A 1796777627152 Y R
+ 88016.703  <- S seq=1796777627152 link=ok shown=YR barrier=up errors=0
+ 88017.218  <- S seq=1796777627152 link=ok shown=YR barrier=up errors=0
+ 88017.281  CHECK PASS: valid command shown
+ 88017.281  -> A 1796777627153 G G
+ 88017.296  <- E conflicting aspects GG
+ 88017.734  <- S seq=1796777627152 link=lost shown=FF barrier=up errors=1
+ 88017.984  CHECK PASS: conflicting G G refused
+ 88017.984  CHECK PASS: after refusal: link lost (flashing red)
+ 88017.984  -> A 1796777627154 R R
+ 88017.984  -> A 1796777627154 G R
+ 88018.000  <- E stale or replayed seq 1796777627154
+ 88018.234  <- S seq=1796777627154 link=ok shown=RR barrier=up errors=2
+ 88018.593  CHECK PASS: replayed seq refused
+ 88018.593  -> A 1796777627155 R G
+ 88018.718  <- S seq=1796777627155 link=ok shown=RG barrier=up errors=2
+ 88018.843  -> A 1796777627156 R G
+ 88019.109  -> A 1796777627157 R G
+ 88019.250  <- S seq=1796777627157 link=ok shown=RG barrier=up errors=2
+ 88019.375  -> A 1796777627158 R G
+ 88019.640  commands stopped
+ 88019.750  <- S seq=1796777627158 link=ok shown=RG barrier=up errors=2
+ 88020.250  <- S seq=1796777627158 link=ok shown=RG barrier=up errors=2
+ 88020.750  <- S seq=1796777627158 link=lost shown=FF barrier=up errors=2
+ 88020.796  watchdog: link lost reported 1.16 s after last command
+ 88020.796  CHECK PASS: watchdog reports lost within 1.5 s
+ 88020.796  -> A 1796777627159 R G
+ 88021.000  -> A 1796777627160 R G
+ 88021.203  -> A 1796777627161 R G
+ 88021.250  <- S seq=1796777627161 link=ok shown=RG barrier=up errors=2
+ 88021.406  -> A 1796777627162 R G
+ 88021.609  -> Ctrl-C (stop the program)
+ 88021.640  <- Traceback (most recent call last):
+ 88021.640  <- File "main.py", line 72, in <module>
+ 88021.640  <- File "main.py", line 61, in main
+ 88021.640  <- KeyboardInterrupt:
+ 88021.640  <- MicroPython v1.29.0 on 2026-08-24; Generic ESP32 module with ESP32
+ 88021.656  <- Type "help()" for more information.
+ 88022.640  <- >>> from machine import Pin
+ 88022.640  <- >>> print('PINS', [Pin(g).value() for g in (25, 26, 27, 16, 17, 18)])
+ 88022.640  <- PINS [1, 0, 0, 1, 0, 0]
+ 88024.109  CHECK PASS: stopped program leaves both reds on, others off
+ 88024.109  -> Ctrl-D (soft reset: firmware restarts)
+ 88024.140  <- >>>
+ 88024.140  <- MPY: soft reboot
+ 88024.281  <- H tazyn-tabletop 1
+ 88024.328  <- S seq=None link=lost shown=FF barrier=up errors=0
+ 88024.796  <- S seq=None link=lost shown=FF barrier=up errors=0
+ 88025.312  <- S seq=None link=lost shown=FF barrier=up errors=0
+RESULT PASS (7/7 checks)

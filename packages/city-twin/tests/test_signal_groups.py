@@ -125,3 +125,22 @@ def test_links_that_cannot_be_checked_are_rejected(maps, net):
     # A map pointed at another crossroad's traffic light does not validate either.
     other = replace(m, tls_id=maps[1].tls_id)
     assert validate(other, net)
+
+
+def test_signal_heads_cover_every_link_once_and_sit_at_the_stop_line(net, maps):
+    from tazyn_city.signal_groups import signal_heads
+
+    for m in maps:
+        heads = signal_heads(net, m)
+        assert {h["group"] for h in heads} == set(GROUPS), m.junction_id
+        links = sorted(i for h in heads for i in h["links"])
+        assert links == sorted(link.index for link in m.links), m.junction_id
+        node = net.getNode(m.tls_id).getCoord()
+        for h in heads:
+            assert h["group"] == next(lk.group for lk in m.links if lk.from_edge == h["edge"])
+            x0, y0, x1, y1 = h["stop"]
+            width = ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5
+            assert 2.0 <= width <= 3.5 * net.getEdge(h["edge"]).getLaneNumber() + 0.5
+            # the stop line is near the crossroad, the head a couple of metres beside it
+            assert ((x0 - node[0]) ** 2 + (y0 - node[1]) ** 2) ** 0.5 < 80
+            assert ((h["x"] - x0) ** 2 + (h["y"] - y0) ** 2) ** 0.5 < 3.0

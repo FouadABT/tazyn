@@ -484,6 +484,20 @@ Stronger form implemented: `NS` and `EW` are never both *permissive*
     the pairwise conflict check (review N6, defence in depth). A hung host
     controller process can block the city run (no read timeout in
     `SubprocessTransport`; open).
-10. **Not certification.** Passing these tests says the implementation matches
+11. **Table-top model (ADR-0013).** An ESP32 mirrors one city crossroad's
+    displayed aspects, relayed by the PC (QNX does not drive its pins). It is a
+    sampled mirror (4 Hz): intervals on the model can differ from the city
+    display by about one sample. The bridge sends flashing red whenever the
+    decision cannot be mirrored faithfully (including a sequence that would skip
+    yellow or all red), and the node falls back to flashing red after 1 s
+    without valid commands. Bench evidence T1/T2 used the host controller build.
+12. **Device hub (ADR-0014).** Signal devices (ESP32 by USB, boards polling over
+    HTTP, simulated devices) are sampled mirrors of the city display; they never
+    decide. For polling devices the relay state lives in the API: it re-syncs
+    through all red after 0.75 s of silence or when the device's last applied
+    sequence number is not the last one issued. Device status on the dashboard is
+    self-reported. Camera counts are displayed only. The Raspberry Pi GPIO driver
+    has not run on hardware; its lamps are expected to go dark when the process exits.
+13. **Not certification.** Passing these tests says the implementation matches
     its own specification on the host. It says nothing about compliance with
     any standard, which has not been assessed.

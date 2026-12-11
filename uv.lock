@@ -17,6 +17,7 @@ members = [
     "tazyn-optimizer",
     "tazyn-orchestrator",
     "tazyn-sim",
+    "tazyn-tabletop",
     "tazyn-wire",
     "tazyn-workspace",
 ]
@@ -224,6 +225,18 @@ wheels = [
 ]
 
 [[package]]
+name = "colorzero"
+version = "2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "setuptools" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b3/ca/688824a06e8c4d04c7d2fd2af2d8da27bed51af20ee5f094154e1d680334/colorzero-2.0.tar.gz", hash = "sha256:e7d5a5c26cd0dc37b164ebefc609f388de24f8593b659191e12d85f8f9d5eb58", size = 25382, upload-time = "2021-03-15T23:42:23.261Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7e/a6/ddd0f130e44a7593ac6c55aa93f6e256d2270fd88e9d1b64ab7f22ab8fde/colorzero-2.0-py2.py3-none-any.whl", hash = "sha256:0e60d743a6b8071498a56465f7719c96a5e92928f858bab1be2a0d606c9aa0f8", size = 26573, upload-time = "2021-03-15T23:42:21.757Z" },
+]
+
+[[package]]
 name = "cryptography"
 version = "51.0.1"
 source = { registry = "https://pypi.org/simple" }
@@ -334,6 +347,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/a4/c9/de721ad29209ed50c8a364d119462c02ff49e53c9116f31586f2b8443766/fastapi-0.165.2.tar.gz", hash = "sha256:ffafd88c235d7b710f37f4192ad1cb66ec893ca58dc4af7df7d40914ea703f16", size = 558982, upload-time = "2026-12-05T12:53:15.935Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/47/8b/384714796410f3b953ecd5487ba70d0df8ee5dd9021dd9165e598f962e16/fastapi-0.165.2-py3-none-any.whl", hash = "sha256:152bb705f68001b485d84082cd542b33629515ec6c17038e4bc868581de8a8c1", size = 160295, upload-time = "2026-12-05T12:53:14.663Z" },
+]
+
+[[package]]
+name = "gpiozero"
+version = "2.0.1.post3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "colorzero" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/67/63/864a3c36842cf7b05808aadf906763a024a1b13f2a4c8144e3163de91255/gpiozero-2.0.1.post3.tar.gz", hash = "sha256:745feab6df463ac2e9de10c67e2dd9f396e668ba4e281e92381d6c460100a8f7", size = 168403, upload-time = "2026-07-27T10:03:32.628Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/45/cb/ec5917b454b2e82874769a348dc74cfcec5b447bf1061c827edea9702451/gpiozero-2.0.1.post3-py3-none-any.whl", hash = "sha256:d491734803a9bc6036602e6b8bbd73fb25c33da88de0fcd11a40e890b8bc2d3b", size = 151465, upload-time = "2026-07-27T10:03:31.195Z" },
 ]
 
 [[package]]
@@ -957,6 +982,15 @@ wheels = [
 ]
 
 [[package]]
+name = "pyserial"
+version = "3.5"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1e/7d/ae3f0a63f41e4d2f6cb66a5b57197850f919f59e558159a4dd3a818f5082/pyserial-3.5.tar.gz", hash = "sha256:3c77e014170dfffbd816e6ffc205e9842efb10be9f58ec16d3e8675b4925cddb", size = 159125, upload-time = "2020-11-23T03:59:15.045Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/07/bc/587a445451b253b285629263eb51c2d8e9bcea4fc97826266d186f96f558/pyserial-3.5-py2.py3-none-any.whl", hash = "sha256:c4451db6ba391ca6ca299fb3ec7bae67a5c55dde170964c7a14ceefec02f2cf0", size = 90585, upload-time = "2020-11-23T03:59:13.41Z" },
+]
+
+[[package]]
 name = "pytest"
 version = "9.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1221,6 +1255,15 @@ wheels = [
 ]
 
 [[package]]
+name = "setuptools"
+version = "84.2.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/70/b3/c19426f783614d625699a4b247faf628ea9ab1db228674491767b417f9e1/setuptools-84.2.1.tar.gz", hash = "sha256:3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc", size = 1230289, upload-time = "2026-10-20T19:01:37.742Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl", hash = "sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2", size = 876263, upload-time = "2026-10-20T19:01:35.678Z" },
+]
+
+[[package]]
 name = "sniffio"
 version = "1.3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1299,6 +1342,7 @@ dependencies = [
     { name = "tazyn-agents" },
     { name = "tazyn-city" },
     { name = "tazyn-orchestrator" },
+    { name = "tazyn-tabletop" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -1308,6 +1352,7 @@ requires-dist = [
     { name = "tazyn-agents", editable = "services/city-agents" },
     { name = "tazyn-city", editable = "packages/city-twin" },
     { name = "tazyn-orchestrator", editable = "services/simulation-orchestrator" },
+    { name = "tazyn-tabletop", editable = "edge/tabletop-esp32" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.32" },
 ]
 
@@ -1385,6 +1430,26 @@ dependencies = [
 requires-dist = [{ name = "tazyn-contracts", editable = "packages/domain-contracts" }]
 
 [[package]]
+name = "tazyn-tabletop"
+version = "0.1.0"
+source = { editable = "edge/tabletop-esp32" }
+dependencies = [
+    { name = "pyserial" },
+]
+
+[package.optional-dependencies]
+pi = [
+    { name = "gpiozero" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "gpiozero", marker = "extra == 'pi'", specifier = ">=2.0" },
+    { name = "pyserial", specifier = ">=3.5" },
+]
+provides-extras = ["pi"]
+
+[[package]]
 name = "tazyn-wire"
 version = "0.1.0"
 source = { editable = "edge/protocol-adapters" }
@@ -1401,6 +1466,7 @@ dependencies = [
     { name = "tazyn-optimizer" },
     { name = "tazyn-orchestrator" },
     { name = "tazyn-sim" },
+    { name = "tazyn-tabletop" },
     { name = "tazyn-wire" },
 ]
 
@@ -1422,6 +1488,7 @@ requires-dist = [
     { name = "tazyn-optimizer", editable = "services/traffic-optimizer" },
     { name = "tazyn-orchestrator", editable = "services/simulation-orchestrator" },
     { name = "tazyn-sim", editable = "packages/simulation-core" },
+    { name = "tazyn-tabletop", editable = "edge/tabletop-esp32" },
     { name = "tazyn-wire", editable = "edge/protocol-adapters" },
 ]
 

@@ -27,8 +27,10 @@ from tazyn_orchestrator.paths import host_controller_binary, scenarios_dir
 from tazyn_sim import Scenario, load_all
 
 from .agents import router as agents_router
-from .city import city_controller_factory
+from .city import city_controller_factory, smart_junctions
 from .city import router as city_router
+from .devices import DeviceHub
+from .devices import router as devices_router
 from .live import INJECTIONS, LiveSession
 
 log = logging.getLogger("tazyn.api")
@@ -69,7 +71,9 @@ async def lifespan(app: FastAPI):  # type: ignore[no-untyped-def]
     app.state.city = CityLive(controller_factory=city_controller_factory)
     app.state.advisories = []
     app.state.advisory_seq = 0
+    app.state.devices = DeviceHub(app.state.city.snapshot, smart_junctions)
     yield
+    app.state.devices.stop()
     await app.state.live.stop()
     app.state.city.stop()
 
@@ -88,6 +92,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
 app.add_middleware(GZipMiddleware, minimum_size=4096)  # city map geometry is ~1.7 MB of JSON
 app.include_router(city_router)
 app.include_router(agents_router)
+app.include_router(devices_router)
 
 
 @app.get("/api/health")

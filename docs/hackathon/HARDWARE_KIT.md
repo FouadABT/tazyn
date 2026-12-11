@@ -3,6 +3,9 @@
 > **Status 2026-12-08: deferred.** The maintainer decided not to buy hardware for the hackathon (no time).
 > The entry stays on the QNX 8.0 QEMU target; see [SENSING_AND_SCALE_PLAN.md](../product/SENSING_AND_SCALE_PLAN.md).
 > This list remains the starting point for a physical pilot.
+>
+> **Update 2026-12-08:** the maintainer already owns an ESP32 starter kit; a table-top crossroad with it is
+> planned in [TABLETOP_ESP32.md](TABLETOP_ESP32.md) (the controller stays on QEMU).
 
 **Purpose.** Move one TAZYN crossroad from the QNX virtual machine onto a real board: QNX 8.0 on a
 Raspberry Pi drives a **table-top model** crossroad (LED traffic lights) and reads model vehicle detectors,

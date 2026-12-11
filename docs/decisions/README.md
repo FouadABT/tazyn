@@ -20,6 +20,8 @@ update the old one's status to `Superseded by ADR-NNNN`.
 | [ADR-0010](ADR-0010-city-twin-sumo-osm.md) | City twin on Eclipse SUMO with the real OSM street network | Accepted |
 | [ADR-0011](ADR-0011-ai-agents-mcp.md) | Advisory AI agents: Claude with tools from local MCP servers | Accepted |
 | [ADR-0012](ADR-0012-city-smart-signal-bridge.md) | Smart crossroads of the city twin are decided by TAZYN controllers | Accepted |
+| [ADR-0013](ADR-0013-tabletop-esp32-mirror.md) | Table-top crossroad: an ESP32 mirrors one city crossroad's controller decision | Accepted |
+| [ADR-0014](ADR-0014-device-hub.md) | Device hub: every smart crossroad can link a signal device and a camera | Accepted |
 
 ## Process
 

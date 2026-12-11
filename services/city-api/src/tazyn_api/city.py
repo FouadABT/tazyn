@@ -105,6 +105,15 @@ class Advisory(BaseModel):
     author: Literal["operator", "ai-agent"] = "operator"
 
 
+def smart_junctions(city: str = "taza") -> list[dict[str, Any]]:
+    """Smart crossroads with their map position (id, name, x, y): one device slot each."""
+    cfg, net = _net(city)
+    return [
+        {"id": j["id"], "name": j["name"], "x": j["x"], "y": j["y"]}
+        for j in network_geometry(cfg, net)["smart_junctions"]
+    ]
+
+
 @router.get("/api/city/network")
 def city_network(city: str = "taza") -> dict[str, Any]:
     """Street geometry (real OSM map), estimated population grid, destinations and parking areas."""

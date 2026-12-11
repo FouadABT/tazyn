@@ -1,0 +1,13 @@
+T2 — table-top mirror timing (2026-12-09, Windows 11, Python 3.12.6, ESP32-WROOM-32 + MicroPython 1.29.0)
+Command: uv run python -m tazyn_tabletop --port COM4 --junction junction:mohammed-v-bir-anzaren --log artifacts/tabletop/bridge-20261209.jsonl
+City run: taza 07:00, x1 (real time), signals=tazyn, strategy=queue-weighted; controllers = HOST build (not QNX).
+Data: T2_bridge_commands.jsonl (first 1013 commands sent to the node, 4 Hz; includes an API restart).
+Phase durations on the model, complete controller-decided segments only (time between the bridge commands
+that changed the pair; the node switches on receipt):
+  GR (NS green)   n=7   min 6.80 s  max 20.09 s   controller min_green 7.0 s
+  RG (EW green)   n=8   min 6.88 s  max 19.98 s
+  YR / RY yellow  n=15  min 3.89 s  max 4.23 s    controller yellow 3.5 s (city display steps of 1 s -> 4 s)
+  RR all red      n=15  min 1.81 s  max 2.14 s    controller all_red 2.0 s
+Flashing-red commands: 52 (API restart: run idle/preparing, new run detected), followed by 2 s all red re-sync.
+Finding: the mirror is sampled; displayed intervals on the model can be up to ~0.25 s (one sample) shorter or
+longer than in the city display. No skipped yellow or all red occurred (the bridge would have flashed red).
