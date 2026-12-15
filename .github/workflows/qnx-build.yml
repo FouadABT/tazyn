@@ -18,7 +18,7 @@ jobs:
   qnx:
     runs-on: [self-hosted, linux, x64, qnx]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Source QNX SDP and build
         shell: bash
         run: |
