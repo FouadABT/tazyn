@@ -1,0 +1,141 @@
+.trip-progress {
+  color: #193233;
+  font-size: 13px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-progress .tp-duration {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: #edf7f4;
+  color: #14665c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.trip-progress .tp-duration strong {
+  margin-left: auto;
+  color: #16423d;
+  font-size: 20px;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.trip-progress .tp-timeline {
+  list-style: none;
+  margin: 15px 0;
+  padding: 0 2px;
+}
+
+.trip-progress .tp-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 9px;
+  overflow-wrap: anywhere;
+}
+
+.trip-progress .tp-step:not(:last-child) {
+  padding-bottom: 13px;
+}
+
+.trip-progress .tp-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 25px;
+  bottom: 1px;
+  left: 11px;
+  width: 2px;
+  background: #dfeae7;
+}
+
+.trip-progress .tp-mark {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  color: #516768;
+  background: #eef2f2;
+}
+
+.trip-progress .tp-done .tp-mark {
+  color: white;
+  background: #087668;
+}
+
+.trip-progress .tp-warning .tp-mark {
+  color: #8a480c;
+  background: #fff0d9;
+}
+
+.trip-progress .tp-step strong {
+  font-size: 13px;
+  font-weight: 760;
+}
+
+.trip-progress .tp-step time,
+.trip-progress .tp-detail {
+  color: #52696b;
+  font-size: 11.5px;
+  font-weight: 550;
+}
+
+.trip-progress .tp-step time {
+  padding-top: 1px;
+}
+
+.trip-progress .tp-detail {
+  grid-column: 2 / -1;
+  margin-top: 2px;
+}
+
+.trip-progress .tp-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 7px;
+}
+
+.trip-progress .tp-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  gap: 5px;
+  border-radius: 9px;
+  border: 1px solid #d6e2df;
+  color: #24534f;
+  background: white;
+  padding: 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 740;
+  cursor: pointer;
+}
+
+.trip-progress .tp-actions .tp-follow {
+  color: white;
+  background: #087668;
+  border-color: #087668;
+}
+
+.trip-progress .tp-actions button:hover {
+  background: #edf7f4;
+}
+
+.trip-progress .tp-actions .tp-follow:not(:disabled):hover {
+  color: white;
+  background: #05584e;
+}
+
+.trip-progress .tp-actions button:focus-visible {
+  outline: 3px solid #2360ac;
+  outline-offset: 2px;
+}

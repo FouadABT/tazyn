@@ -121,6 +121,26 @@ def test_monitor_sync_without_elapsed_does_not_underestimate_interval():
     assert any(v.invariant == "INV-2 yellow interval" for v in m.violations)  # next interval is judged
 
 
+def test_missed_transition_is_a_violation_and_not_a_measured_yellow():
+    m = SafetyMonitor(SPEC)
+    m.sync(1000, "NS_GREEN", 1000)
+    m.observation_gap()
+    m.observe_event(10558, "TRANSITION", {"from": "NS_YELLOW", "to": "ALL_RED_AFTER_NS"})
+    assert not m.ok and [v.invariant for v in m.violations] == ["trace consistency"]
+    assert "duration unknown" in m.violations[0].detail
+    m.observe_event(11558, "TRANSITION", {"from": "ALL_RED_AFTER_NS", "to": "EW_GREEN"})
+    assert m.violations[-1].invariant == "INV-2 all-red clearance"
+
+
+def test_measured_long_yellow_remains_a_violation_across_reconnect():
+    m = SafetyMonitor(SPEC)
+    m.sync(1000, "NS_YELLOW", 1000)
+    m.observation_gap()
+    m.observe_event(10558, "TRANSITION", {"from": "NS_YELLOW", "to": "ALL_RED_AFTER_NS"})
+    assert [v.invariant for v in m.violations] == ["INV-2 yellow interval"]
+    assert m.violations[0].detail == "10558 ms"
+
+
 def test_monitor_without_baseline_still_checks_edges():
     m = SafetyMonitor(SPEC)
     m.observe_event(5000, "TRANSITION", {"from": "NS_GREEN", "to": "EW_GREEN"})  # skips clearance

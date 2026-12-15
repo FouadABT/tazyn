@@ -20,7 +20,7 @@
 #include <cstring>
 #include <string>
 
-#include "tazyn/controller/wire.hpp"
+#include "line_request.hpp"
 
 namespace tazyn::qnx {
 
@@ -47,14 +47,6 @@ inline bool valid_service_name(const char* name) {
 /// [_IO_BASE, _IO_MAX]; private messages are placed above _IO_MAX.
 inline constexpr std::uint16_t kMsgTypeLine = static_cast<std::uint16_t>(_IO_MAX + 0x40);
 inline constexpr std::uint16_t kMsgSubtypeV1 = 1;
-
-/// Request: one wire-protocol v1 line, NUL-terminated.
-struct LineRequest {
-  std::uint16_t type;     // kMsgTypeLine — first field, like every QNX message header
-  std::uint16_t subtype;  // kMsgSubtypeV1
-  std::uint32_t length;   // bytes in `line`, excluding the NUL
-  char line[controller::wire::kMaxLineBytes + 1];
-};
 
 /// Reply payload: newline-separated response lines (EVT* then one terminal line).
 inline constexpr std::size_t kMaxReplyBytes = 64 * 1024;

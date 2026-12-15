@@ -1,0 +1,55 @@
+E11 link - started 2026-12-12T00:04:21.745+00:00
+precondition: running, 1x, realtime (running) => PASS
+precondition: 5 crossroads {'qnx'} => PASS
+precondition: no crossroad lost => PASS
+target STATS before (non-draining):
+date=
+== tazyn_mohammed_v_bir_anzaren
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=4041 misses=0 late_min_us=497 late_max_us=9762 late_mean_us=941 hist=0:0:0:1:2734:1305:1
+== tazyn_ibn_khaldoun_11_janvier
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=4041 misses=0 late_min_us=309 late_max_us=7545 late_mean_us=756 hist=0:0:0:479:3113:448:1
+== tazyn_sidi_mohamed_el_wahda
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=4041 misses=0 late_min_us=161 late_max_us=3671 late_mean_us=445 hist=0:0:0:3021:899:121:0
+== tazyn_rn29_anoual
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=4041 misses=0 late_min_us=379 late_max_us=7797 late_mean_us=697 hist=0:0:0:223:3511:305:2
+== tazyn_sidi_mohamed_north
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=4042 misses=0 late_min_us=173 late_max_us=4394 late_mean_us=632 hist=0:0:0:1272:2527:243:0
+RESULT city_status=PASS
+Log in artifacts/evidence/qnx-city-20261212T000421Z
+link-cut:
+date=
+block drop quick proto tcp from any to any port 7301:7305
+block drop quick proto tcp from any port 7301:7305 to any
+RESULT link_cut=PASS (auto-restore in 90s)
+Log in artifacts/evidence/qnx-city-20261212T000427Z
+every crossroad reported lost after the cut (after 3.0 s) => PASS
+every lost crossroad displayed all red for the whole cut => PASS
+link-restore:
+date=
+RESULT link_restore=PASS
+Log in artifacts/evidence/qnx-city-20261212T000457Z
+every crossroad reconnected and re-synchronised (after 5.5 s) => PASS
+every controller ADAPTIVE again (after 0.0 s) => PASS
+target STATS after (non-draining):
+date=
+== tazyn_mohammed_v_bir_anzaren
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=4876 misses=0 late_min_us=480 late_max_us=9762 late_mean_us=937 hist=0:0:0:5:3288:1582:1
+== tazyn_ibn_khaldoun_11_janvier
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=4876 misses=0 late_min_us=301 late_max_us=7545 late_mean_us=749 hist=0:0:0:637:3715:523:1
+== tazyn_sidi_mohamed_el_wahda
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=4877 misses=0 late_min_us=148 late_max_us=9798 late_mean_us=439 hist=0:0:0:3706:1034:136:1
+== tazyn_rn29_anoual
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=4877 misses=0 late_min_us=379 late_max_us=7797 late_mean_us=695 hist=0:0:0:319:4205:351:2
+== tazyn_sidi_mohamed_north
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=4878 misses=0 late_min_us=173 late_max_us=4394 late_mean_us=627 hist=0:0:0:1592:2994:292:0
+RESULT city_status=PASS
+Log in artifacts/evidence/qnx-city-20261212T000503Z
+junction:ibn-khaldoun-11-janvier: new controller-rule violations=0 display violations=0 (fail-safe cuts=2, link losses +1, fallbacks +1) => PASS
+junction:mohammed-v-bir-anzaren: new controller-rule violations=0 display violations=0 (fail-safe cuts=2, link losses +1, fallbacks +1) => PASS
+junction:rn29-anoual: new controller-rule violations=0 display violations=0 (fail-safe cuts=2, link losses +1, fallbacks +1) => PASS
+junction:sidi-mohamed-el-wahda: new controller-rule violations=0 display violations=0 (fail-safe cuts=2, link losses +1, fallbacks +1) => PASS
+junction:sidi-mohamed-north: new controller-rule violations=0 display violations=0 (fail-safe cuts=2, link losses +1, fallbacks +1) => PASS
+displayed conflicting pairs=0 => PASS
+missed API polls=0 => PASS
+city stats: {"realtime_stalls": 1, "realtime_max_lag_s": 2.28}
+RESULT e11_link=PASS

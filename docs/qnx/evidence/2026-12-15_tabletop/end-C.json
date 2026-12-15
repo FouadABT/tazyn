@@ -1,0 +1,306 @@
+{
+  "run_id": "run:a78ee5a420044f6ead727925dc82f80e",
+  "run": {
+    "city": "taza",
+    "start_hour": 8,
+    "hours": 3,
+    "signals": "tazyn",
+    "strategy": "queue-weighted",
+    "realtime": true
+  },
+  "status": "running",
+  "speed": 1.0,
+  "error": null,
+  "clock": "08:03:00",
+  "signals": [
+    {
+      "id": "junction:mohammed-v-bir-anzaren",
+      "state": "rrrrrrrrrrrrrrrrrr",
+      "controller": {
+        "platform": "qnx",
+        "clock": "realtime",
+        "controller_ms": 17985806,
+        "lost": null,
+        "state": "ALL_RED_AFTER_NS",
+        "mode": "ADAPTIVE",
+        "ns": "R",
+        "ew": "R",
+        "plan_ns_ms": 10000,
+        "plan_ew_ms": 10000,
+        "strategy": "queue-weighted",
+        "advice": "on",
+        "recommendations": {
+          "accepted": 41,
+          "rejected": 0,
+          "withheld": 30,
+          "optimizer_errors": 0
+        },
+        "last_decision": {
+          "t_ms": 17983822,
+          "id": "qu-1797300027780",
+          "verdict": "ACCEPTED",
+          "code": "NONE",
+          "green_ns_ms": 10000,
+          "green_ew_ms": 10000,
+          "reason": "qw|NS:q0:d0.3:need3s|EW:q0:d0.0:need2s|rt_floor_ms:10000"
+        },
+        "preempt": "none",
+        "fallbacks": 11,
+        "last_emergency": null,
+        "link": {
+          "losses": 0,
+          "reconnects": 0,
+          "resyncing": false,
+          "can_reconnect": true
+        },
+        "monitor": {
+          "checks": 722,
+          "violations": 0,
+          "controller_violations": 0,
+          "display_checks": 722,
+          "display_violations": 0,
+          "failsafe_cuts": 0,
+          "last_violation": null
+        }
+      }
+    },
+    {
+      "id": "junction:ibn-khaldoun-11-janvier",
+      "state": "rrrGGGgGGgg",
+      "controller": {
+        "platform": "qnx",
+        "clock": "realtime",
+        "controller_ms": 17985811,
+        "lost": null,
+        "state": "NS_GREEN",
+        "mode": "ADAPTIVE",
+        "ns": "G",
+        "ew": "R",
+        "plan_ns_ms": 10000,
+        "plan_ew_ms": 10000,
+        "strategy": "queue-weighted",
+        "advice": "on",
+        "recommendations": {
+          "accepted": 41,
+          "rejected": 0,
+          "withheld": 30,
+          "optimizer_errors": 0
+        },
+        "last_decision": {
+          "t_ms": 17984074,
+          "id": "qu-1797300027783",
+          "verdict": "ACCEPTED",
+          "code": "NONE",
+          "green_ns_ms": 10000,
+          "green_ew_ms": 10000,
+          "reason": "qw|NS:q0:d0.6:need3s|EW:q0:d0.3:need3s|rt_floor_ms:10000"
+        },
+        "preempt": "none",
+        "fallbacks": 11,
+        "last_emergency": null,
+        "link": {
+          "losses": 0,
+          "reconnects": 0,
+          "resyncing": false,
+          "can_reconnect": true
+        },
+        "monitor": {
+          "checks": 722,
+          "violations": 0,
+          "controller_violations": 0,
+          "display_checks": 722,
+          "display_violations": 0,
+          "failsafe_cuts": 0,
+          "last_violation": null
+        }
+      }
+    },
+    {
+      "id": "junction:sidi-mohamed-el-wahda",
+      "state": "rrrGGG",
+      "controller": {
+        "platform": "qnx",
+        "clock": "realtime",
+        "controller_ms": 17985808,
+        "lost": null,
+        "state": "EW_GREEN",
+        "mode": "ADAPTIVE",
+        "ns": "R",
+        "ew": "G",
+        "plan_ns_ms": 10000,
+        "plan_ew_ms": 10000,
+        "strategy": "queue-weighted",
+        "advice": "on",
+        "recommendations": {
+          "accepted": 41,
+          "rejected": 0,
+          "withheld": 30,
+          "optimizer_errors": 0
+        },
+        "last_decision": {
+          "t_ms": 17983824,
+          "id": "qu-1797300027785",
+          "verdict": "ACCEPTED",
+          "code": "NONE",
+          "green_ns_ms": 10000,
+          "green_ew_ms": 10000,
+          "reason": "qw|NS:q0:d0.6:need3s|EW:q0:d0.0:need2s|rt_floor_ms:10000"
+        },
+        "preempt": "none",
+        "fallbacks": 12,
+        "last_emergency": null,
+        "link": {
+          "losses": 0,
+          "reconnects": 0,
+          "resyncing": false,
+          "can_reconnect": true
+        },
+        "monitor": {
+          "checks": 722,
+          "violations": 0,
+          "controller_violations": 0,
+          "display_checks": 722,
+          "display_violations": 0,
+          "failsafe_cuts": 0,
+          "last_violation": null
+        }
+      }
+    },
+    {
+      "id": "junction:rn29-anoual",
+      "state": "rrrrrrrrrrrr",
+      "controller": {
+        "platform": "qnx",
+        "clock": "realtime",
+        "controller_ms": 17985804,
+        "lost": null,
+        "state": "ALL_RED_AFTER_NS",
+        "mode": "FALLBACK",
+        "ns": "R",
+        "ew": "R",
+        "plan_ns_ms": 20000,
+        "plan_ew_ms": 20000,
+        "strategy": "queue-weighted",
+        "advice": "paused",
+        "recommendations": {
+          "accepted": 39,
+          "rejected": 0,
+          "withheld": 30,
+          "optimizer_errors": 0
+        },
+        "last_decision": {
+          "t_ms": 17978796,
+          "id": "qu-1797300027785",
+          "verdict": "ACCEPTED",
+          "code": "NONE",
+          "green_ns_ms": 10000,
+          "green_ew_ms": 10000,
+          "reason": "qw|NS:q0:d0.9:need4s|EW:q0:d0.3:need3s|rt_floor_ms:10000"
+        },
+        "preempt": "none",
+        "fallbacks": 16,
+        "last_emergency": {
+          "t_ms": 17964733,
+          "cmd": "EMERG_CLEAR",
+          "id": "7925dc82f80e-ambulance-1-v1-1",
+          "group": null,
+          "verdict": "ACCEPTED",
+          "code": "NONE"
+        },
+        "link": {
+          "losses": 0,
+          "reconnects": 0,
+          "resyncing": false,
+          "can_reconnect": true
+        },
+        "monitor": {
+          "checks": 722,
+          "violations": 0,
+          "controller_violations": 0,
+          "display_checks": 722,
+          "display_violations": 0,
+          "failsafe_cuts": 0,
+          "last_violation": null
+        }
+      }
+    },
+    {
+      "id": "junction:sidi-mohamed-north",
+      "state": "rrrrGGggrrrrGGgg",
+      "controller": {
+        "platform": "qnx",
+        "clock": "realtime",
+        "controller_ms": 17985806,
+        "lost": null,
+        "state": "EW_GREEN",
+        "mode": "ADAPTIVE",
+        "ns": "R",
+        "ew": "G",
+        "plan_ns_ms": 10000,
+        "plan_ew_ms": 10000,
+        "strategy": "queue-weighted",
+        "advice": "on",
+        "recommendations": {
+          "accepted": 41,
+          "rejected": 0,
+          "withheld": 30,
+          "optimizer_errors": 0
+        },
+        "last_decision": {
+          "t_ms": 17983821,
+          "id": "qu-1797300027788",
+          "verdict": "ACCEPTED",
+          "code": "NONE",
+          "green_ns_ms": 10000,
+          "green_ew_ms": 10000,
+          "reason": "qw|NS:q0:d0.3:need3s|EW:q0:d0.3:need3s|rt_floor_ms:10000"
+        },
+        "preempt": "none",
+        "fallbacks": 10,
+        "last_emergency": null,
+        "link": {
+          "losses": 0,
+          "reconnects": 0,
+          "resyncing": false,
+          "can_reconnect": true
+        },
+        "monitor": {
+          "checks": 722,
+          "violations": 2,
+          "controller_violations": 0,
+          "display_checks": 722,
+          "display_violations": 2,
+          "failsafe_cuts": 0,
+          "last_violation": {
+            "t_ms": 98250,
+            "invariant": "INV-2 release withheld (all red displayed)",
+            "detail": "ns=G ew=R after preceding yellow missing or too short"
+          }
+        }
+      }
+    }
+  ],
+  "trips": [
+    {
+      "id": "ambulance-1",
+      "approach": "W",
+      "target": "junction:rn29-anoual",
+      "status": "arrived",
+      "departed_s": 28892.0,
+      "arrived_s": 28971.25,
+      "route_version": 1,
+      "requests": [
+        {
+          "junction": "junction:rn29-anoual",
+          "group": "EW",
+          "id": "7925dc82f80e-ambulance-1-v1-1",
+          "state": "cleared",
+          "verdict": "ACCEPTED",
+          "clear_verdict": "ACCEPTED",
+          "edge": "104390873",
+          "route_version": 1
+        }
+      ]
+    }
+  ]
+}

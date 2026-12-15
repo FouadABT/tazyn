@@ -355,6 +355,14 @@ and returned by `GET /api/session/state`. TypeScript mirror:
 `apps/command-center/src/lib/types.ts` (`Frame`). Both must change together. The frame has **no
 version field**.
 
+The single-junction WebSocket also sends `{"stopped":true}` when an existing session is stopped or replaced.
+The client clears the old frame, chart and events. A controller failure reports `error` and may carry
+`signal.state = "LOST"` with unavailable fields. Neither message is a drawable signal reading.
+These are dashboard messages only. The C++ wire protocol stays at v1.
+
+For the separate Taza city stream, [incident history](EMERGENCY.md) describes run, route and request identity.
+[Mobility intelligence](INTELLIGENCE.md) covers read-only evidence, archived host comparisons and job status.
+
 | Field | Type | Content |
 |---|---|---|
 | `t_ms` | int | Simulation time of the step (controller time `t` from `STATE` in realtime mode) |
@@ -377,6 +385,24 @@ Added by `LiveSession`: `session` (`speed`, `paused`, `finished`); on completion
 (`RunResult.to_dict()`); on a crash `error` (message string).
 
 Delivery semantics: each subscriber has a 32-frame queue; when full, the oldest frame is dropped.
+
+### 7.1 Taza road grades
+
+[CityLive](../../packages/city-twin/src/tazyn_city/live.py) adds an optional `frame.terrain` object
+to snapshots on `/ws/city` and `GET /api/city/state`. It covers the same non-parked vehicles as
+`frame.vehicles`, including vehicles stopped on a slope. The vehicle tuple and controller protocol stay unchanged.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `model` | string | `KraussPS` |
+| `uphill` | integer | Vehicles on grades of +3% or steeper |
+| `downhill` | integer | Vehicles on grades of −3% or steeper downhill |
+| `slope_deg` | optional object | Vehicle ID to signed [SUMO slope in degrees](https://sumo.dlr.de/docs/TraCI/Vehicle_Value_Retrieval.html), positive uphill, rounded to three decimals |
+
+Counts use the unrounded angle and a threshold of `atan(0.03)` in each direction.
+`GET /api/city/state?lite=true` retains the model and counts and omits `slope_deg` and `vehicles`.
+`frame.provenance.terrain` identifies the [estimated surface](../../tools/maps/terrain.md).
+Treat absent terrain data as unavailable.
 
 ## 8. Compatibility policy
 

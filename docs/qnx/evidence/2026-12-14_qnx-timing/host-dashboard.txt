@@ -1,0 +1,15 @@
+> @tazyn/command-center@0.1.0 test
+> vitest run --maxWorkers=2
+
+
+ RUN  v5.1.2 <workspace>/apps/command-center
+
+
+ Test Files  21 passed (21)
+      Tests  130 passed (130)
+   Start at  21:57:00
+   Duration  83.35s (environment 81%, import 10%, tests 8%, transform 1%)
+
+Environment  jsdom was created 21 times · 124.34s total, 81% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments

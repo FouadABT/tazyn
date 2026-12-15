@@ -53,4 +53,12 @@ def test_live_session_streams_frames_with_provenance(client):
     assert r.status_code == 200
     assert r.json()["last_decision"]["verdict"] == "REJECTED"
     time.sleep(0.2)
-    assert client.post("/api/session/stop").status_code == 200
+    with client.websocket_connect("/ws/telemetry") as ws:
+        ws.receive_json()
+        assert client.post("/api/session/stop").status_code == 200
+        # Older frames may already be buffered between the server and this subscriber.
+        while True:
+            update = ws.receive_json()
+            if "stopped" in update:
+                assert update == {"stopped": True}
+                break

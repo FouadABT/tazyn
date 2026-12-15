@@ -1,11 +1,9 @@
 # Building TAZYN for QNX 8.0 (x86_64)
 
-> **Status (2026-12-06): compiled with `qcc` — not yet run on a QNX target.** First real
-> build with QNX SDP 8.0 (qcc 12.2.0, `gcc_ntox86_64`, LLVM libc++) on the WSL2 Ubuntu 24.04
-> lab host: all 17 build steps pass with `-Werror`; evidence E1/E2 in
-> [QNX_VALIDATION.md](QNX_VALIDATION.md). The first attempt failed and needed two fixes
-> (section 4). Run-time statements below marked *verify* (scheduling, abilities, IPC) still
-> need a QNX target.
+> **Verified 2026-12-13.** The WSL2 Ubuntu 24.04 lab host built all 17 steps using
+> QNX SDP 8.0, qcc 12.2.0, `gcc_ntox86_64` and LLVM libc++. The QNX 8.0 x86_64
+> QEMU guest ran the 39 controller tests, FIFO scheduling and native IPC checks.
+> See [the build and target transcripts](QNX_VALIDATION.md#december-13-regression-run).
 
 ## 0. Preflight without the SDP (not a QNX build)
 
@@ -35,9 +33,9 @@ Prerequisite: SDP 8.0 installed and its environment active in this shell
 ### With the task runner (recommended)
 
 ```bash
-source ~/qnx800/qnxsdp-env.sh       # Linux; on Windows run <base>\qnxsdp-env.bat first
-python tools/tazyn.py bootstrap     # once: installs cmake + ninja into .venv
-python tools/tazyn.py qnx-build
+source ~/qnx800/qnxsdp-env.sh       # Linux. On Windows run <base>\qnxsdp-env.bat first
+python3 tools/tazyn.py bootstrap    # once if CMake and Ninja are missing
+python3 tools/tazyn.py qnx-build
 ```
 
 `qnx-build` checks `QNX_HOST`, `QNX_TARGET` and `qcc`. If any is missing it exits with
@@ -52,6 +50,7 @@ form in the comment at the top of `edge/qnx-controller/CMakeLists.txt` may not r
 (*verify*).
 
 ```bash
+set -o pipefail   # Bash
 cmake -S edge/qnx-controller -B build/qnx-x86_64 -G Ninja \
       -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_TOOLCHAIN_FILE="$PWD/edge/qnx-controller/cmake/qnx-x86_64.cmake"
@@ -92,14 +91,14 @@ and `-Werror` unless you configure with `-DTAZYN_WARNINGS_AS_ERRORS=OFF`.
 
 ## 3. Real-time design choices
 
-These choices are in `qnx/controller_qnx.cpp`. None has been measured on QNX yet.
+See `qnx/controller_qnx.cpp` and the [virtual target results](QNX_VALIDATION.md).
 
 | Choice | Value in code | Notes |
 |---|---|---|
 | Control thread policy | `SCHED_FIFO` via `pthread_setschedparam` | Logged at start: `INFO control_thread policy=<...> priority=<n> period_ms=<n>`. If the call fails, the thread keeps running and logs `WARN pthread_setschedparam(...) failed`. Timing data from that state is **not representative**. |
 | Control thread priority | `--priority 30` (default) | Going above the unprivileged maximum needs the `PROCMGR_AID_PRIORITY` ability. The valid numeric `SCHED_FIFO` range on SDP 8.0 is **not confirmed** (*verify* with `sched_get_priority_max(SCHED_FIFO)` on the target). |
 | Period | `--period-ms 50` (default, allowed 10–1000) | Absolute-deadline sleeps: `clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, ...)`. Restarts after `EINTR`. If more than one period behind, it resynchronises instead of bursting. Each wake-up is one controller evaluation: at most one transition, effective at that time; a gap above `max_evaluation_gap_ms` (config, default 1000) is audited as `LATE_EVALUATION`. |
-| Deadline budget | Half the period (25 ms at 50 ms) | `TimingStats(period_us, period_us/2)`. A wake-up later than the budget counts as a **miss**. |
+| Wake-up budget | Half the period (25 ms at 50 ms) | `TimingStats(period_us, period_us/2)`. A wake-up later than the budget counts as a **miss**. This metric excludes time waiting for the lock and running the tick. |
 | Lateness histogram | Buckets `<10, <50, <100, <500, <1000, <5000, ≥5000` µs | Reported by `STATS v=1` (`samples`, `misses`, `late_min_us`, `late_max_us`, `late_mean_us`, `hist=a:b:c:d:e:f:g`). |
 | Message thread | Main thread, default priority | `MsgReceive` loop. Pulses (`rcvid == 0`) are never replied to; `_PULSE_CODE_DISCONNECT` causes `ConnectDetach`. `_IO_CONNECT` from `name_open` gets `EOK`. Other `_IO_*` messages get `ENOSYS`. Unknown or oversize messages get `EINVAL`. Any local process can connect and send any verb. |
 | Reply | At most 64 KiB (`kMaxReplyBytes`) | Always ends with the terminal line. If the `EVT` backlog does not fit, the excess events are replaced by one `EVT ... type=EVENTS_TRUNCATED count=<n>`. |
@@ -111,8 +110,8 @@ Permissions to check on the target (QNX 8.0 library reference):
 
 - `name_attach` needs `PROCMGR_AID_PUBLIC_CHANNEL` for public channels.
 - `ConnectAttach` fails with `EPERM` without `PROCMGR_AID_CHANNEL_CONNECT`.
-- Running as `root` on the QEMU image should avoid both. This is unverified, and a
-  non-root deployment would need these abilities granted.
+- The lab's `qnxuser` ran both operations and set FIFO priority 30 without root. Check
+  process abilities separately on any other image.
 
 ## 4. First-build checklist
 

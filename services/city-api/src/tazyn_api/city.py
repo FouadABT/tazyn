@@ -10,15 +10,20 @@ import time
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, ConfigDict, Field
 
 from tazyn_city.config import load_city
-from tazyn_city.live import ARTIFACTS, REALTIME_STEP_MS, CityLive, network_geometry
+from tazyn_city.live import ARTIFACTS, REALTIME_STEP_MS, CityLive, CommandQueueFull, network_geometry
 from tazyn_city.network import build_dir, build_network
 from tazyn_city.signs import signs_cached
+from tazyn_contracts.platform import Permission
 from tazyn_orchestrator import JunctionAgent, open_host_controller, open_qnx_gateway
 from tazyn_orchestrator.paths import repo_root
+
+from .operators import require_operator
+from .policy import city_policy, rank_options
+from .qnx_timing import TimingSnapshot, read_timing
 
 router = APIRouter()
 CITIES = ("taza",)
@@ -36,6 +41,9 @@ class CityStart(BaseModel):
 
 CITY_CONTROLLER_CONFIG = "edge/qnx-controller/config/demo_intersection.conf"
 CITY_STEP_MS = 1000  # SUMO step length in the city run
+# Per-connection reply timeout. The city polls independent QNX gateways concurrently, then joins the
+# batch before writing SUMO signals. A lost gateway still fails closed and reconnects in the background.
+CITY_QNX_TIMEOUT_S = 0.5
 
 
 def qnx_gateways() -> dict[str, str]:
@@ -55,11 +63,12 @@ def city_controller_factory(junction_id: str, strategy: str) -> JunctionAgent:
     """One TAZYN controller per smart crossroad: the QNX gateway if configured, else the host build."""
     config = repo_root() / CITY_CONTROLLER_CONFIG
     addr = qnx_gateways().get(junction_id)
-    client = open_qnx_gateway(addr) if addr else open_host_controller(config)
+    client = open_qnx_gateway(addr, CITY_QNX_TIMEOUT_S) if addr else open_host_controller(config)
+    reconnect = (lambda: open_qnx_gateway(addr, CITY_QNX_TIMEOUT_S)) if addr else None
     try:
         # Realtime (QNX) controllers are sampled at the finer realtime step (CityLive pins the run to 1x).
         step_ms = CITY_STEP_MS if client.clock == "simulation" else REALTIME_STEP_MS
-        return JunctionAgent(junction_id, client, config, strategy, step_ms=step_ms)
+        return JunctionAgent(junction_id, client, config, strategy, step_ms=step_ms, reconnect=reconnect)
     except BaseException:
         client.close()  # never leak a controller process or gateway connection (safety review F7)
         raise
@@ -112,6 +121,13 @@ def smart_junctions(city: str = "taza") -> list[dict[str, Any]]:
         {"id": j["id"], "name": j["name"], "x": j["x"], "y": j["y"]}
         for j in network_geometry(cfg, net)["smart_junctions"]
     ]
+
+
+@router.get("/api/city/qnx-timing")
+def qnx_timing(response: Response) -> TimingSnapshot:
+    """Observer freshness and controller-lifetime STATS counters, independent of city run status."""
+    response.headers["Cache-Control"] = "no-store"
+    return read_timing()
 
 
 @router.get("/api/city/network")
@@ -169,6 +185,7 @@ def city_start(req: CityStart, request: Request) -> dict[str, Any]:
         raise HTTPException(409, str(exc)) from exc
     return {
         "started": req.city,
+        "run_id": _live(request).run_id,
         "start_hour": req.start_hour,
         "hours": req.hours,
         "signals": req.signals,
@@ -191,6 +208,118 @@ def city_speed(req: CitySpeed, request: Request) -> dict[str, Any]:
     return {"speed": req.speed}
 
 
+class CityAdvice(BaseModel):
+    """Pause or resume the optimizer's advice (all smart crossroads, or one). Paused, each controller's own
+    watchdog moves it to FALLBACK and it runs its fixed plan."""
+
+    enabled: bool
+    junction: str | None = Field(default=None, pattern=r"^junction:[a-z0-9-]{1,60}$")
+
+
+class CityAmbulance(BaseModel):
+    """Dispatch a SIMULATED ambulance towards a smart crossroad. On its way the bridge asks each crossroad's
+    controller for emergency preemption; the controller validates and decides."""
+
+    junction: str = Field(pattern=r"^junction:[a-z0-9-]{1,60}$")
+    approach: Literal["N", "S", "E", "W"] | None = None
+
+
+def _command(request: Request, kind: str, **args: Any) -> None:
+    try:
+        _live(request).command(kind, **args)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except CommandQueueFull as exc:
+        raise HTTPException(429, str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@router.post("/api/city/advice")
+def city_advice(req: CityAdvice, request: Request) -> dict[str, Any]:
+    _command(request, "advice", enabled=req.enabled, junction=req.junction)
+    return {"queued": "advice", "enabled": req.enabled, "junction": req.junction}
+
+
+@router.post("/api/city/ambulance")
+def city_ambulance(req: CityAmbulance, request: Request) -> dict[str, Any]:
+    _command(request, "ambulance", junction=req.junction, approach=req.approach)
+    return {"queued": "ambulance", "junction": req.junction, "approach": req.approach}
+
+
+class _RunCommand(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, strict=True)
+    run_id: str = Field(pattern=r"^run:[a-zA-Z0-9-]{1,64}$")
+
+
+class Closure(_RunCommand):
+    edge: str = Field(min_length=1, max_length=100)
+    status: Literal["reported", "closed", "open"]
+
+
+class Review(_RunCommand):
+    ambulance_id: str = Field(pattern=r"^ambulance-[0-9]+$")
+    route_version: int = Field(ge=1)
+
+
+class Decision(Review):
+    proposal_id: str = Field(pattern=r"^detour:[0-9]+$")
+    decision: Literal["approve", "decline"]
+    reason: str = Field(min_length=1, max_length=300)
+
+
+@router.post("/api/city/closure")
+def closure(req: Closure, request: Request) -> dict[str, Any]:
+    check = require_operator(request, Permission.VERIFY_CLOSURE)
+    _command(request, "closure", actor=check.actor, recheck=check, **req.model_dump())
+    return {"queued": "closure", "run_id": req.run_id}
+
+
+@router.post("/api/city/detour")
+def decide(req: Decision, request: Request) -> dict[str, Any]:
+    check = require_operator(request, Permission.APPROVE_EMERGENCY_DETOUR, approval=req.decision == "approve")
+    _command(request, "detour", actor=check.actor, recheck=check, **req.model_dump())
+    return {"queued": "detour", "run_id": req.run_id, "proposal_id": req.proposal_id}
+
+
+@router.post("/api/city/detours/review")
+def review(req: Review, request: Request) -> dict[str, Any]:
+    """Read-only comparison of live alternatives. Clients supply IDs only, never metrics."""
+    require_operator(request, Permission.APPROVE_EMERGENCY_DETOUR)
+    snap = _live(request).snapshot(lite=True)
+    frame = snap["frame"]
+    if snap["run_id"] != req.run_id or snap["status"] != "running" or not frame:
+        raise HTTPException(409, "The selected run is no longer live")
+    trip = next((a for a in frame["ambulances"] if a["id"] == req.ambulance_id), None)
+    if not trip or trip["route_version"] != req.route_version or trip["status"] != "driving":
+        raise HTTPException(409, "The selected trip or route has changed")
+    if any(p["status"] == "approved" for p in trip["proposals"]):
+        raise HTTPException(409, "An approved detour is awaiting confirmation")
+    options = [
+        {k: p[k] for k in ("id", "free_flow_s", "shared_junctions", "distance_m", "expires_s")}
+        for p in trip["proposals"]
+        if p["status"] == "pending" and p["expires_s"] > frame["t_s"]
+    ]
+    if not options:
+        raise HTTPException(409, "No current detours are awaiting a decision")
+    policy = city_policy()
+    result = rank_options({p["id"]: {"free_flow_s": p["free_flow_s"]} for p in options}, policy)
+    for opt in options:
+        if opt["shared_junctions"]:
+            shared = ", ".join(opt["shared_junctions"])
+            result["tradeoffs"].append(f"{opt['id']} overlaps other trips at {shared}.")
+    result["gaps"].append("Traffic, junction delays and competing priority requests can change arrival order.")
+    return {**req.model_dump(), "t_s": frame["t_s"], "primary": policy.primary, "options": options, **result}
+
+
+@router.get("/api/city/history")
+def history(request: Request, run_id: str) -> dict[str, Any]:
+    try:
+        return _live(request).history(run_id)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
 @router.get("/api/city/state")
 def city_state(request: Request, lite: bool = False) -> dict[str, Any]:
     """Latest frame; `lite=true` omits the per-vehicle list."""
@@ -202,14 +331,22 @@ async def city_ws(ws: WebSocket) -> None:
     """Latest city frame at up to 5 Hz (frames are produced by the simulation thread)."""
     await ws.accept()
     live: CityLive = ws.app.state.city
-    last_t: int | None = None
+    last = None
     try:
         while True:
             snap = live.snapshot()
             f = snap["frame"]
-            if f is None or f["t_s"] != last_t:
+            key = (
+                snap.get("run_id"),
+                snap.get("revision"),
+                snap["status"],
+                snap.get("error"),
+                snap.get("speed"),
+                f["t_s"] if f else None,
+            )
+            if key != last:
                 await ws.send_json(snap)
-                last_t = f["t_s"] if f else None
+                last = key
             await asyncio.sleep(0.2)
     except (WebSocketDisconnect, RuntimeError):
         pass

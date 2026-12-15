@@ -1,0 +1,19 @@
+E11 ambulance - started 2026-12-13T03:37:07.397+00:00
+precondition: running, 1x, realtime (running) => PASS
+precondition: 5 crossroads {'qnx'} => PASS
+precondition: no crossroad lost => PASS
+POST /api/city/ambulance {"junction": "junction:rn29-anoual"} -> {"queued": "ambulance", "junction": "junction:rn29-anoual", "approach": null}
+ambulance: {"id": "ambulance-1", "incident_id": "incident:ambulance-1", "target": "junction:rn29-anoual", "approach": "W", "status": "arrived", "x": 7845.7, "y": 4593.8, "route_version": 1, "route": ["585747041", "321551173#1", "321549472#0", "321549472#1", "321549472#2", "321549472#3", "321549472#4", "321550256#1", "321550257#5", "-104449223#4", "-104449223#1", "104390873", "43478297#3", "43478297#4", "43478297#5"], "remaining": [], "shape": [7862.0, 4567.8, 7866.2, 4554.4, 7869.3, 4545.1, 7870.9, 4536.0, 7870.8, 4534.5, 7871.1, 4531.8, 7872.5, 4521.5, 7872.3, 4520.4, 7872.1, 4519.5, 7867.8, 4505.5, 7858.8, 4480.9, 7854.0, 4468.9, 7849.0, 4455.6, 7833.5, 4409.5, 7826.4, 4394.5, 7820.6, 4383.1, 7811.9, 4371.4, 7804.0, 4361.4, 7796.1, 4355.3, 7788.3, 4349.0, 7780.7, 4342.8, 7772.5, 4336.6, 7763.6, 4329.9, 7763.1, 4329.6, 7750.9, 4330.4, 7739.2, 4342.2, 7724.4, 4355.1, 7712.5, 4365.1, 7692.3, 4380.1, 7670.9, 4394.6, 7664.0, 4397.4, 7657.2, 4398.7, 7651.0, 4399.2, 7645.5, 4404.2, 7644.2, 4407.8, 7642.1, 4410.6, 7640.8, 4419.1, 7662.9, 4467.3, 7689.2, 4521.8, 7700.6, 4549.7, 7701.0, 4552.8, 7701.6, 4558.3, 7701.4, 4562.0, 7700.8, 4568.5, 7699.7, 4576.3, 7697.0, 4587.8, 7676.2, 4668.5, 7670.2, 4697.9, 7675.5, 4706.6, 7743.7, 4746.3, 7751.6, 4744.5, 7788.3, 4686.8, 7794.3, 4677.4, 7809.9, 4653.0, 7832.4, 4615.2, 7839.9, 4603.0, 7843.6, 4597.0, 7848.1, 4590.0], "streets": {"585747041": "585747041", "321551173#1": "321551173#1", "321549472#0": "Boulevard Allal El Fassi", "321549472#1": "Boulevard Allal El Fassi", "321549472#2": "Boulevard Allal El Fassi", "321549472#3": "Boulevard Allal El Fassi", "321549472#4": "Boulevard Allal El Fassi", "321550256#1": "321550256#1", "321550257#5": "Place du 20 Ao\u00fbt", "-104449223#4": "Avenue Kassou Maddah", "-104449223#1": "Avenue Kassou Maddah", "104390873": "Rue Anoual \u0632\u0646\u0642\u0629 \u0627\u0646\u0648\u0627\u0644", "43478297#3": "43478297#3", "43478297#4": "43478297#4", "43478297#5": "43478297#5"}, "blocked": [], "shared_junctions": [], "routing": "arrived", "distance_m": 0, "free_flow_s": null, "proposals": [], "departed_s": 25348.5, "arrived_s": 25422.75, "requests": [{"junction": "junction:rn29-anoual", "group": "EW", "id": "03dd27a17b88-ambulance-1-v1-1", "state": "cleared", "verdict": "ACCEPTED", "clear_verdict": "ACCEPTED", "edge": "104390873", "route_version": 1}]}
+ambulance arrived (after 75.6 s) => PASS
+the crossroad's controller ACCEPTED the request => PASS
+the request was cleared once the ambulance was past => PASS
+controller reported preempt=EW => PASS
+junction:ibn-khaldoun-11-janvier: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, link losses +0, fallbacks +0) => PASS
+junction:mohammed-v-bir-anzaren: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, link losses +0, fallbacks +0) => PASS
+junction:rn29-anoual: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, link losses +0, fallbacks +0) => PASS
+junction:sidi-mohamed-el-wahda: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, link losses +0, fallbacks +0) => PASS
+junction:sidi-mohamed-north: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, link losses +0, fallbacks +0) => PASS
+displayed conflicting pairs=0 => PASS
+missed API polls=0 => PASS
+city stats: {"realtime_stalls": 1, "realtime_max_lag_s": 0.78}
+RESULT e11_ambulance=PASS

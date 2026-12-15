@@ -10,6 +10,11 @@
 // target: a city with several crossroads runs one gateway per controller, each
 // on its own port.
 //
+// A client that sends nothing for kClientIdleMs is dropped. When the link to
+// the host is cut, the old connection never sees a FIN; without this the
+// gateway would wait on it forever and never accept the bridge's reconnection
+// (E11). The bridge polls several times a second, so only a gone client idles.
+//
 // SECURITY: there is no authentication or encryption yet (see
 // docs/safety/THREAT_MODEL.md, T-01). Bind only to an isolated lab network.
 // Never expose this port to a public or municipal network.
@@ -19,12 +24,14 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <netinet/in.h>
+#include <poll.h>
 #include <sys/dispatch.h>
 #include <sys/neutrino.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
 #include <algorithm>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -33,6 +40,8 @@
 #include "qnx_ipc.hpp"
 
 namespace {
+
+constexpr int kClientIdleMs = 15000;
 
 bool send_all(int fd, const char* p, std::size_t n) {
   while (n > 0) {
@@ -48,16 +57,11 @@ bool send_all(int fd, const char* p, std::size_t n) {
 }
 
 // Returns false if the controller cannot be reached (caller reports and retries).
-bool forward(const char* target, int& coid, const std::string& line, std::string& out) {
+bool forward(const char* target, int& coid, const tazyn::qnx::LineRequest& req, std::string& out) {
   if (coid < 0) {
     coid = name_open(target, 0);
     if (coid < 0) return false;
   }
-  tazyn::qnx::LineRequest req{};
-  req.type = tazyn::qnx::kMsgTypeLine;
-  req.subtype = tazyn::qnx::kMsgSubtypeV1;
-  req.length = static_cast<std::uint32_t>(line.size());
-  std::memcpy(req.line, line.data(), line.size());
   static char reply[tazyn::qnx::kMaxReplyBytes];
   long n = MsgSend(coid, &req, sizeof req, reply, sizeof reply);
   if (n < 0) {
@@ -87,6 +91,9 @@ int main(int argc, char** argv) {
       return 2;
     }
   }
+  // A client that gives up (0.5 s reply timeout in the city bridge) may have reset the connection by the time
+  // the reply is sent: send() must then fail with EPIPE, not kill the gateway (safety review E11, finding 3).
+  std::signal(SIGPIPE, SIG_IGN);
   if (!tazyn::qnx::valid_service_name(target)) { std::fprintf(stderr, "ERROR --target must match tazyn_[a-z0-9_]+ (max 48)\n"); return 2; }
 
   int srv = ::socket(AF_INET, SOCK_STREAM, 0);
@@ -110,12 +117,28 @@ int main(int argc, char** argv) {
       std::perror("accept");
       break;
     }
+    std::printf("INFO client connected\n");
+    std::fflush(stdout);
     const char* hello = "HELLO v=1 impl=tazyn-gateway platform=qnx clock=realtime transport=tcp\n";
     send_all(cli, hello, std::strlen(hello));
     std::string buf;
     char chunk[1024];
     bool open = true;
+    const char* why = "closed";
     while (open) {
+      pollfd pfd{};
+      pfd.fd = cli;
+      pfd.events = POLLIN;
+      int pr = ::poll(&pfd, 1, kClientIdleMs);
+      if (pr < 0) {
+        if (errno == EINTR) continue;
+        why = "poll_error";
+        break;
+      }
+      if (pr == 0) {
+        why = "idle_timeout";
+        break;
+      }
       ssize_t r = ::recv(cli, chunk, sizeof chunk, 0);
       if (r <= 0) break;
       buf.append(chunk, static_cast<std::size_t>(r));
@@ -130,16 +153,22 @@ int main(int argc, char** argv) {
         // so a prefix test on the raw text could be bypassed (" QUIT v=1").
         tazyn::controller::wire::Line parsed;
         std::string perr;
-        if (!tazyn::controller::wire::parse(line, parsed, perr)) {
+        tazyn::qnx::LineRequest req{};
+        req.type = tazyn::qnx::kMsgTypeLine;
+        req.subtype = tazyn::qnx::kMsgSubtypeV1;
+        if (!req.set_line(line)) {
+          out = "ERR v=1 code=PARSE detail=LINE_TOO_LONG\n";
+        } else if (!tazyn::controller::wire::parse(line, parsed, perr)) {
           out.assign("ERR v=1 code=PARSE detail=").append(perr).append("\n");  // append(): see CMakeLists.txt
         } else if (parsed.verb == "QUIT") {
           // QUIT ends this TCP session only. It is never forwarded: a network
           // client must not be able to stop the controller process.
           const char* bye = "BYE v=1\n";
           send_all(cli, bye, std::strlen(bye));
+          why = "quit";
           open = false;
           break;
-        } else if (!forward(target, coid, line, out)) {
+        } else if (!forward(target, coid, req, out)) {
           out = "ERR v=1 code=CONTROLLER_UNREACHABLE detail=-\n";
         }
         if (!send_all(cli, out.data(), out.size())) { open = false; break; }
@@ -147,10 +176,13 @@ int main(int argc, char** argv) {
       if (buf.size() > tazyn::controller::wire::kMaxLineBytes * 2) {  // no newline in sight: drop client
         const char* e = "ERR v=1 code=PARSE detail=LINE_TOO_LONG\n";
         send_all(cli, e, std::strlen(e));
+        why = "line_too_long";
         break;
       }
     }
     ::close(cli);
+    std::printf("INFO client disconnected reason=%s\n", why);
+    std::fflush(stdout);
   }
   if (coid >= 0) name_close(coid);
   ::close(srv);

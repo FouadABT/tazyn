@@ -32,8 +32,10 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "usage: tazyn-ctl [--name tazyn_<slug>] \"<VERB> v=1 ...\"\n");
     return 2;
   }
-  std::string line = argv[1];
-  if (line.size() > tazyn::controller::wire::kMaxLineBytes) {
+  tazyn::qnx::LineRequest req{};
+  req.type = tazyn::qnx::kMsgTypeLine;
+  req.subtype = tazyn::qnx::kMsgSubtypeV1;
+  if (!req.set_line(argv[1])) {
     std::fprintf(stderr, "ERROR line too long\n");
     return 2;
   }
@@ -42,12 +44,6 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "ERROR name_open(%s): %s (is tazyn-controller running?)\n", name, std::strerror(errno));
     return 3;
   }
-  tazyn::qnx::LineRequest req{};
-  req.type = tazyn::qnx::kMsgTypeLine;
-  req.subtype = tazyn::qnx::kMsgSubtypeV1;
-  req.length = static_cast<std::uint32_t>(line.size());
-  std::memcpy(req.line, line.data(), line.size());
-
   static char reply[tazyn::qnx::kMaxReplyBytes + 1];
   timespec a{}, b{};
   clock_gettime(CLOCK_MONOTONIC, &a);

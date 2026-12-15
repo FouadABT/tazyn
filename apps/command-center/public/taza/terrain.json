@@ -1,0 +1,22 @@
+{
+  "x0": -8340,
+  "y0": -8940,
+  "step": 30,
+  "cols": 1001,
+  "rows": 1001,
+  "min": 335.8414306640625,
+  "max": 1821.1246337890625,
+  "source": "Copernicus DEM GLO-30 Public (2021)",
+  "url": "https://registry.opendata.aws/copernicus-dem/",
+  "attribution": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+  "license": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+  "projection": "EPSG:32630",
+  "netOffset": [
+    -399502.8,
+    -3782250.67
+  ],
+  "elevation": "metres above EGM2008 geoid",
+  "encoding": "Float32 little-endian, row-major east then north",
+  "resampling": "cubic spline",
+  "sha256": "929b3bcba0ca35098fd7098816d340dfabfa7795c31c023ce31d20914ce6a574"
+}

@@ -52,9 +52,10 @@ def main():
         for i in range(3):  # MicroPython's zip() has no strict=
             NS[i].value(1 if ns[i] else 0)
             EW[i].value(1 if ew[i] else 0)
-        if logic.barrier != barrier_shown:
-            servo_to(BARRIER_ANGLE[logic.barrier])
-            barrier_shown = logic.barrier
+        position = logic.barrier_position(now)
+        if position != barrier_shown:
+            servo_to(BARRIER_ANGLE[position])
+            barrier_shown = position
         if now >= next_status:
             print(logic.status(now))
             next_status = now + STATUS_EVERY_MS
@@ -66,6 +67,7 @@ def safe_state():
     for i in range(3):
         NS[i].value(1 if i == 0 else 0)
         EW[i].value(1 if i == 0 else 0)
+    servo_to(BARRIER_ANGLE["up"])
 
 
 try:

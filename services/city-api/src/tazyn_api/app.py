@@ -31,7 +31,9 @@ from .city import city_controller_factory, smart_junctions
 from .city import router as city_router
 from .devices import DeviceHub
 from .devices import router as devices_router
+from .intelligence import router as intelligence_router
 from .live import INJECTIONS, LiveSession
+from .replay import router as replay_router
 
 log = logging.getLogger("tazyn.api")
 VERSION = "0.1.0"
@@ -82,8 +84,8 @@ app = FastAPI(title="TAZYN Core API", version=VERSION, lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5310", "http://127.0.0.1:5310"],
-    allow_methods=["GET", "POST"],
-    allow_headers=["content-type"],
+    allow_methods=["GET", "POST", "PUT"],
+    allow_headers=["content-type", "X-Tazyn-Official", "X-Tazyn-Operator"],
 )
 # Only local Host headers are served: blocks DNS-rebinding pages from reaching the unauthenticated API (T-03).
 # "api" is the service name used by the nginx proxy in infrastructure/docker/compose.yaml.
@@ -91,7 +93,9 @@ ALLOWED_HOSTS = os.environ.get("TAZYN_ALLOWED_HOSTS", "127.0.0.1,localhost,tests
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
 app.add_middleware(GZipMiddleware, minimum_size=4096)  # city map geometry is ~1.7 MB of JSON
 app.include_router(city_router)
+app.include_router(replay_router)
 app.include_router(agents_router)
+app.include_router(intelligence_router)
 app.include_router(devices_router)
 
 
@@ -108,7 +112,9 @@ def health() -> dict[str, Any]:
         "version": VERSION,
         "host_controller_binary": binary,
         "host_controller_available": ok,
-        "qnx_controller_connected": bool(live.runner and live.runner.controller.platform == "qnx"),
+        "qnx_controller_connected": bool(
+            live.running and live.runner and not live.runner.lost and live.runner.controller.platform == "qnx"
+        ),
         "qnx_gateway_configured": bool(os.environ.get("TAZYN_QNX_GATEWAY")),
         "live_session": {"running": live.running, "finished": live.finished},
         "fault_injection_enabled": FAULT_INJECTION_ENABLED,
@@ -125,7 +131,7 @@ def meta() -> dict[str, Any]:
             "host-controller": "Portable C++ controller on the development host — NOT QNX, not real-time.",
             "qnx-controller": (
                 "tazyn-controller on a QNX 8.0 target via tazyn-gateway (set TAZYN_QNX_GATEWAY=host:port; "
-                "lab network only; not yet verified against a real target)."
+                "isolated lab only). Check the active session for the actual source."
             ),
         },
     }
@@ -155,7 +161,7 @@ async def start(req: StartRequest) -> dict[str, Any]:
         raise HTTPException(404, f"unknown scenario {req.scenario_id}")
     try:
         await app.state.live.start(sc, req.strategy, req.speed)
-    except FileNotFoundError as exc:
+    except (OSError, ValueError) as exc:
         raise HTTPException(503, str(exc)) from exc
     return {"started": sc.id, "strategy": req.strategy}
 
@@ -170,6 +176,8 @@ async def stop() -> dict[str, Any]:
 async def speed(req: SpeedRequest) -> dict[str, Any]:
     live: LiveSession = app.state.live
     realtime = bool(live.runner and live.runner.realtime)
+    if realtime and req.paused:
+        raise HTTPException(409, "A realtime controller keeps running. Stop the session instead of pausing it.")
     live.speed, live.paused = (1.0 if realtime else req.speed), req.paused
     return {"speed": live.speed, "paused": live.paused}
 

@@ -1,0 +1,22 @@
+error NameError: name 'contextlib' is not defined
+INFO ipc_round_trip_us=144
+INFO ipc_round_trip_us=363
+INFO ipc_round_trip_us=217
+INFO ipc_round_trip_us=350
+INFO ipc_round_trip_us=528
+INFO client connected
+INFO client disconnected reason=quit
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=6989 misses=12 late_min_us=230 late_max_us=137147 late_mean_us=1103 hist=0:0:0:1783:3688:1350:168
+INFO client connected
+INFO client disconnected reason=quit
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=6993 misses=15 late_min_us=163 late_max_us=127648 late_mean_us=1148 hist=0:0:0:2284:2735:1799:175
+INFO client connected
+INFO client disconnected reason=quit
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=6995 misses=15 late_min_us=53 late_max_us=142830 late_mean_us=1189 hist=0:0:1:1006:4283:1521:184
+INFO client connected
+INFO client disconnected reason=quit
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=7002 misses=17 late_min_us=160 late_max_us=132611 late_mean_us=1166 hist=0:0:0:2374:2735:1696:197
+INFO client connected
+INFO client disconnected reason=quit
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=7009 misses=18 late_min_us=664 late_max_us=138011 late_mean_us=1469 hist=0:0:0:0:3391:3450:168
+RESULT preview_status=PASS

@@ -1,0 +1,14 @@
+QNX qnxqemu 8.0.0 2026/06/05-16:26:03EDT x86pc x86_64
+date=
+== tazyn_mohammed_v_bir_anzaren
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=318268 misses=921 late_min_us=48 late_max_us=1197553 late_mean_us=1265 hist=0:1:19:51315:155924:104207:6802
+== tazyn_ibn_khaldoun_11_janvier
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=318262 misses=945 late_min_us=48 late_max_us=533716 late_mean_us=1449 hist=0:1:114:22774:114540:173773:7060
+== tazyn_sidi_mohamed_el_wahda
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=318287 misses=964 late_min_us=70 late_max_us=691511 late_mean_us=1357 hist=0:0:37:50509:111413:149382:6946
+== tazyn_rn29_anoual
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=318178 misses=937 late_min_us=24 late_max_us=1236680 late_mean_us=1284 hist=0:1:22:60766:132168:118565:6656
+== tazyn_sidi_mohamed_north
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=318242 misses=955 late_min_us=61 late_max_us=596297 late_mean_us=1408 hist=0:0:17:22143:136653:152406:7023
+RESULT city_status=PASS
+-rwxr-xr-x  1 qnxuser qnxuser 356448 2026-12-14 19:56 /tmp/tazyn-check-20261214T195621Z-6143/tazyn_controller_tests

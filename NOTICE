@@ -14,5 +14,17 @@ OpenStreetMap extracts in simulations/cities/ are (c) OpenStreetMap contributors
 licensed under the Open Database License 1.0, not Apache-2.0 (see simulations/cities/README.md).
 Eclipse SUMO (EPL-2.0) is used as an installed dependency and is not bundled.
 
+Taza map data in apps/command-center/public/taza/
+
+crossings.json, road-studies.json and road-experiment.json derive from
+© OpenStreetMap contributors (https://www.openstreetmap.org/copyright).
+buildings.json adapts Overture Maps Foundation buildings, release 2026-11-18.0,
+from © OpenStreetMap contributors and Microsoft Global ML Building Footprints.
+These data files are available under the Open Database License 1.0
+(https://opendatacommons.org/licenses/odbl/1-0/). See tools/maps/buildings.md.
+
+terrain.bin and terrain.json use Copernicus GLO-30. Keep the attribution and
+licence link in terrain.json with the data. See tools/maps/terrain.md.
+
 Third-party dependencies are listed with their licenses in
 docs/development/TECH_STACK.md.

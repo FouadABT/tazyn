@@ -1,0 +1,57 @@
+QNX qnxqemu 8.0.0 2026/06/05-16:26:03EDT x86pc x86_64
+HELLO v=1 impl=tazyn-controller platform=qnx sysname=QNX release=8.0.0 version=2026/06/05-16:26:03EDT machine=x86pc
+INFO name_attach ok name=tazyn_preview_12986_7411 chid=1
+INFO control_thread policy=SCHED_FIFO priority=30 period_ms=50
+INFO tazyn-gateway listening on 192.168.122.146:7411 target=tazyn_preview_12986_7411 (NO AUTH â€” lab network only)
+     pid tid name                         prio STATE          Blocked
+13213733   1 ./tazyn-controller            10r RECEIVE        1
+13213733   2 ./tazyn-controller            30f NANOSLEEP
+     pid tid name                         prio STATE          Blocked
+13213735   1 ./tazyn-gateway               10r REPLY          81931
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=80 misses=0 late_min_us=719 late_max_us=3202 late_mean_us=1139 hist=0:0:0:0:30:50:0
+INFO ipc_round_trip_us=861
+HELLO v=1 impl=tazyn-controller platform=qnx sysname=QNX release=8.0.0 version=2026/06/05-16:26:03EDT machine=x86pc
+INFO name_attach ok name=tazyn_preview_12986_7412 chid=1
+INFO control_thread policy=SCHED_FIFO priority=30 period_ms=50
+INFO tazyn-gateway listening on 192.168.122.146:7412 target=tazyn_preview_12986_7412 (NO AUTH â€” lab network only)
+     pid tid name                         prio STATE          Blocked
+13213737   1 ./tazyn-controller            10r RECEIVE        1
+13213737   2 ./tazyn-controller            30f NANOSLEEP
+     pid tid name                         prio STATE          Blocked
+13213739   1 ./tazyn-gateway               10r REPLY          81931
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=86 misses=0 late_min_us=689 late_max_us=3307 late_mean_us=1117 hist=0:0:0:0:36:50:0
+INFO ipc_round_trip_us=261
+HELLO v=1 impl=tazyn-controller platform=qnx sysname=QNX release=8.0.0 version=2026/06/05-16:26:03EDT machine=x86pc
+INFO name_attach ok name=tazyn_preview_12986_7413 chid=1
+INFO control_thread policy=SCHED_FIFO priority=30 period_ms=50
+INFO tazyn-gateway listening on 192.168.122.146:7413 target=tazyn_preview_12986_7413 (NO AUTH â€” lab network only)
+     pid tid name                         prio STATE          Blocked
+13217832   1 ./tazyn-controller            10r RECEIVE        1
+13217832   2 ./tazyn-controller            30f NANOSLEEP
+     pid tid name                         prio STATE          Blocked
+13217838   1 ./tazyn-gateway               10r REPLY          81931
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=92 misses=0 late_min_us=689 late_max_us=2552 late_mean_us=1042 hist=0:0:0:0:52:40:0
+INFO ipc_round_trip_us=345
+HELLO v=1 impl=tazyn-controller platform=qnx sysname=QNX release=8.0.0 version=2026/06/05-16:26:03EDT machine=x86pc
+INFO name_attach ok name=tazyn_preview_12986_7414 chid=1
+INFO control_thread policy=SCHED_FIFO priority=30 period_ms=50
+INFO tazyn-gateway listening on 192.168.122.146:7414 target=tazyn_preview_12986_7414 (NO AUTH â€” lab network only)
+     pid tid name                         prio STATE          Blocked
+13226028   1 ./tazyn-controller            10r RECEIVE        1
+13226028   2 ./tazyn-controller            30f NANOSLEEP
+     pid tid name                         prio STATE          Blocked
+13230125   1 ./tazyn-gateway               10r REPLY          81931
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=104 misses=1 late_min_us=919 late_max_us=44297 late_mean_us=1933 hist=0:0:0:0:5:96:3
+INFO ipc_round_trip_us=441
+HELLO v=1 impl=tazyn-controller platform=qnx sysname=QNX release=8.0.0 version=2026/06/05-16:26:03EDT machine=x86pc
+INFO name_attach ok name=tazyn_preview_12986_7415 chid=1
+INFO control_thread policy=SCHED_FIFO priority=30 period_ms=50
+INFO tazyn-gateway listening on 192.168.122.146:7415 target=tazyn_preview_12986_7415 (NO AUTH â€” lab network only)
+     pid tid name                         prio STATE          Blocked
+13230128   1 ./tazyn-controller            10r RECEIVE        1
+13230128   2 ./tazyn-controller            30f NANOSLEEP
+     pid tid name                         prio STATE          Blocked
+13234225   1 ./tazyn-gateway               10r REPLY          81931
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=120 misses=0 late_min_us=383 late_max_us=20649 late_mean_us=1465 hist=0:0:0:4:78:33:5
+INFO ipc_round_trip_us=365
+RESULT preview_status=PASS

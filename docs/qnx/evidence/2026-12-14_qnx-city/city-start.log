@@ -1,0 +1,62 @@
+== target identity
+QNX qnxqemu 8.0.0 2026/06/05-16:26:03EDT x86pc x86_64
+date_utc=
+== tazyn_mohammed_v_bir_anzaren
+HELLO v=1 impl=tazyn-controller platform=qnx sysname=QNX release=8.0.0 version=2026/06/05-16:26:03EDT machine=x86pc
+INFO name_attach ok name=tazyn_mohammed_v_bir_anzaren chid=1
+INFO control_thread policy=SCHED_FIFO priority=30 period_ms=50
+INFO tazyn-gateway listening on <guest-ip>:7301 target=tazyn_mohammed_v_bir_anzaren (NO AUTH — lab network only)
+EVT v=1 t=0 type=START state=INIT_ALL_RED mode=FIXED_TIME
+STATE v=1 t=3208 state=INIT_ALL_RED mode=FIXED_TIME ns=R ew=R elapsed=3208 green=0 plan_ns=20000 plan_ew=20000 cycle=0 preempt=none contact_age=-1 accepted=0 rejected=0 fallbacks=0 fault=none late=0 dropped=0
+INFO ipc_round_trip_us=456
+== tazyn_ibn_khaldoun_11_janvier
+HELLO v=1 impl=tazyn-controller platform=qnx sysname=QNX release=8.0.0 version=2026/06/05-16:26:03EDT machine=x86pc
+INFO name_attach ok name=tazyn_ibn_khaldoun_11_janvier chid=1
+INFO control_thread policy=SCHED_FIFO priority=30 period_ms=50
+INFO tazyn-gateway listening on <guest-ip>:7302 target=tazyn_ibn_khaldoun_11_janvier (NO AUTH — lab network only)
+EVT v=1 t=0 type=START state=INIT_ALL_RED mode=FIXED_TIME
+STATE v=1 t=3410 state=INIT_ALL_RED mode=FIXED_TIME ns=R ew=R elapsed=3410 green=0 plan_ns=20000 plan_ew=20000 cycle=0 preempt=none contact_age=-1 accepted=0 rejected=0 fallbacks=0 fault=none late=0 dropped=0
+INFO ipc_round_trip_us=208
+== tazyn_sidi_mohamed_el_wahda
+HELLO v=1 impl=tazyn-controller platform=qnx sysname=QNX release=8.0.0 version=2026/06/05-16:26:03EDT machine=x86pc
+INFO name_attach ok name=tazyn_sidi_mohamed_el_wahda chid=1
+INFO control_thread policy=SCHED_FIFO priority=30 period_ms=50
+INFO tazyn-gateway listening on <guest-ip>:7303 target=tazyn_sidi_mohamed_el_wahda (NO AUTH — lab network only)
+EVT v=1 t=0 type=START state=INIT_ALL_RED mode=FIXED_TIME
+STATE v=1 t=3537 state=INIT_ALL_RED mode=FIXED_TIME ns=R ew=R elapsed=3537 green=0 plan_ns=20000 plan_ew=20000 cycle=0 preempt=none contact_age=-1 accepted=0 rejected=0 fallbacks=0 fault=none late=0 dropped=0
+INFO ipc_round_trip_us=313
+== tazyn_rn29_anoual
+HELLO v=1 impl=tazyn-controller platform=qnx sysname=QNX release=8.0.0 version=2026/06/05-16:26:03EDT machine=x86pc
+INFO name_attach ok name=tazyn_rn29_anoual chid=1
+INFO control_thread policy=SCHED_FIFO priority=30 period_ms=50
+INFO tazyn-gateway listening on <guest-ip>:7304 target=tazyn_rn29_anoual (NO AUTH — lab network only)
+EVT v=1 t=0 type=START state=INIT_ALL_RED mode=FIXED_TIME
+STATE v=1 t=3653 state=INIT_ALL_RED mode=FIXED_TIME ns=R ew=R elapsed=3653 green=0 plan_ns=20000 plan_ew=20000 cycle=0 preempt=none contact_age=-1 accepted=0 rejected=0 fallbacks=0 fault=none late=0 dropped=0
+INFO ipc_round_trip_us=169
+== tazyn_sidi_mohamed_north
+HELLO v=1 impl=tazyn-controller platform=qnx sysname=QNX release=8.0.0 version=2026/06/05-16:26:03EDT machine=x86pc
+INFO name_attach ok name=tazyn_sidi_mohamed_north chid=1
+INFO control_thread policy=SCHED_FIFO priority=30 period_ms=50
+INFO tazyn-gateway listening on <guest-ip>:7305 target=tazyn_sidi_mohamed_north (NO AUTH — lab network only)
+EVT v=1 t=0 type=START state=INIT_ALL_RED mode=FIXED_TIME
+STATE v=1 t=3781 state=INIT_ALL_RED mode=FIXED_TIME ns=R ew=R elapsed=3781 green=0 plan_ns=20000 plan_ew=20000 cycle=0 preempt=none contact_age=-1 accepted=0 rejected=0 fallbacks=0 fault=none late=0 dropped=0
+INFO ipc_round_trip_us=303
+== processes
+     pid tid name                         prio STATE          Blocked
+ 1445916   1 ./tazyn-controller            10r RECEIVE        1
+ 1445916   2 ./tazyn-controller            30f NANOSLEEP
+ 1445917   1 ./tazyn-controller            10r RECEIVE        1
+ 1445917   2 ./tazyn-controller            30f NANOSLEEP
+ 1445918   1 ./tazyn-controller            10r RECEIVE        1
+ 1445918   2 ./tazyn-controller            30f NANOSLEEP
+ 1445920   1 ./tazyn-controller            10r RECEIVE        1
+ 1445920   2 ./tazyn-controller            30f NANOSLEEP
+ 1445922   1 ./tazyn-controller            10r RECEIVE        1
+ 1445922   2 ./tazyn-controller            30f NANOSLEEP
+     pid tid name                         prio STATE          Blocked
+ 1474591   1 ./tazyn-gateway               10r REPLY          81931
+ 1474593   1 ./tazyn-gateway               10r REPLY          81931
+ 1474596   1 ./tazyn-gateway               10r REPLY          81931
+ 1474598   1 ./tazyn-gateway               10r REPLY          81931
+ 1474600   1 ./tazyn-gateway               10r REPLY          81931
+RESULT city_start=PASS

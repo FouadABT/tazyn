@@ -1,0 +1,137 @@
+{
+  "utc": "2026-12-14T20:21:31.9287827Z",
+  "run": {
+    "city": "taza",
+    "start_hour": 8,
+    "hours": 3,
+    "signals": "tazyn",
+    "strategy": "queue-weighted",
+    "realtime": true
+  },
+  "run_id": "run:06f96361ede24693a431f75716fa8a4e",
+  "status": "running",
+  "error": null,
+  "clock": "08:18:45",
+  "stats": {
+    "on_network": 257,
+    "mean_speed_kmh": 36.7,
+    "stopped": 49,
+    "arrived": 416,
+    "teleports": 0,
+    "demand_this_hour": 2400,
+    "by_type": {
+      "b": 20,
+      "c": 142,
+      "m": 37,
+      "v": 18,
+      "k": 18,
+      "t": 22
+    },
+    "city_wait_vs": 23212,
+    "smart_wait_vs": 923,
+    "realtime_stalls": 3,
+    "realtime_max_lag_s": 1.53
+  },
+  "model": "KraussPS",
+  "uphill": 94,
+  "downhill": 48,
+  "slopes": 257,
+  "vehicles": 257,
+  "signals": [
+    {
+      "id": "junction:mohammed-v-bir-anzaren",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 4436,
+        "violations": 2,
+        "controller_violations": 0,
+        "display_checks": 4501,
+        "display_violations": 2,
+        "failsafe_cuts": 2,
+        "last_violation": {
+          "t_ms": 1070000,
+          "invariant": "INV-3 displayed green too short",
+          "detail": "NS 6500 ms"
+        }
+      }
+    },
+    {
+      "id": "junction:ibn-khaldoun-11-janvier",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 4434,
+        "violations": 3,
+        "controller_violations": 0,
+        "display_checks": 4501,
+        "display_violations": 3,
+        "failsafe_cuts": 1,
+        "last_violation": {
+          "t_ms": 1073000,
+          "invariant": "INV-2 displayed yellow too short",
+          "detail": "EW 3000 ms"
+        }
+      }
+    },
+    {
+      "id": "junction:sidi-mohamed-el-wahda",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 4432,
+        "violations": 4,
+        "controller_violations": 2,
+        "display_checks": 4501,
+        "display_violations": 2,
+        "failsafe_cuts": 2,
+        "last_violation": {
+          "t_ms": 1070500,
+          "invariant": "INV-3 displayed green too short",
+          "detail": "EW 6250 ms"
+        }
+      }
+    },
+    {
+      "id": "junction:rn29-anoual",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 4501,
+        "violations": 2,
+        "controller_violations": 0,
+        "display_checks": 4501,
+        "display_violations": 2,
+        "failsafe_cuts": 0,
+        "last_violation": {
+          "t_ms": 1070750,
+          "invariant": "INV-2 displayed all-red clearance too short",
+          "detail": "1500 ms before EW green"
+        }
+      }
+    },
+    {
+      "id": "junction:sidi-mohamed-north",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 4501,
+        "violations": 4,
+        "controller_violations": 0,
+        "display_checks": 4501,
+        "display_violations": 4,
+        "failsafe_cuts": 0,
+        "last_violation": {
+          "t_ms": 739250,
+          "invariant": "INV-2 displayed all-red clearance too short",
+          "detail": "1500 ms before NS green"
+        }
+      }
+    }
+  ]
+}

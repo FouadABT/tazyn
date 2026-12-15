@@ -6,6 +6,9 @@
         "run_simulation",
         "inject_faults",
         "request_emergency_priority",
+        "approve_emergency_detour",
+        "verify_closure",
+        "change_city_policy",
         "reset_controller_fault",
         "manage_users"
       ],

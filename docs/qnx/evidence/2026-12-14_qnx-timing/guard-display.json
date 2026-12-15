@@ -1,0 +1,207 @@
+{
+  "utc": "2026-12-14T21:08:16.8874456Z",
+  "run": {
+    "city": "taza",
+    "start_hour": 8,
+    "hours": 3,
+    "signals": "tazyn",
+    "strategy": "queue-weighted",
+    "realtime": true
+  },
+  "run_id": "run:67000a6f09104c749e9c6612de5e1896",
+  "status": "running",
+  "error": null,
+  "clock": "08:04:15",
+  "stats": {
+    "on_network": 151,
+    "mean_speed_kmh": 48.4,
+    "stopped": 3,
+    "arrived": 18,
+    "teleports": 0,
+    "demand_this_hour": 2400,
+    "by_type": {
+      "v": 13,
+      "t": 20,
+      "c": 91,
+      "k": 9,
+      "m": 11,
+      "b": 7
+    },
+    "city_wait_vs": 519,
+    "smart_wait_vs": 144,
+    "realtime_stalls": 1,
+    "realtime_max_lag_s": 2.01
+  },
+  "model": "KraussPS",
+  "uphill": 39,
+  "downhill": 39,
+  "slopes": 151,
+  "vehicles": 151,
+  "signals": [
+    {
+      "id": "junction:mohammed-v-bir-anzaren",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 1020,
+        "violations": 1,
+        "controller_violations": 0,
+        "display_checks": 1020,
+        "display_violations": 1,
+        "failsafe_cuts": 0,
+        "last_violation": {
+          "t_ms": 196500,
+          "invariant": "INV-3 displayed green too short",
+          "detail": "NS 5000 ms"
+        }
+      },
+      "link": {
+        "losses": 0,
+        "reconnects": 0,
+        "resyncing": false,
+        "can_reconnect": true
+      },
+      "advice": "on",
+      "fallbacks": 1,
+      "recs": {
+        "accepted": 65,
+        "rejected": 0,
+        "withheld": 29,
+        "optimizer_errors": 0
+      }
+    },
+    {
+      "id": "junction:ibn-khaldoun-11-janvier",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 1020,
+        "violations": 1,
+        "controller_violations": 0,
+        "display_checks": 1020,
+        "display_violations": 1,
+        "failsafe_cuts": 0,
+        "last_violation": {
+          "t_ms": 196500,
+          "invariant": "INV-3 displayed green too short",
+          "detail": "NS 5000 ms"
+        }
+      },
+      "link": {
+        "losses": 0,
+        "reconnects": 0,
+        "resyncing": false,
+        "can_reconnect": true
+      },
+      "advice": "on",
+      "fallbacks": 1,
+      "recs": {
+        "accepted": 65,
+        "rejected": 0,
+        "withheld": 29,
+        "optimizer_errors": 0
+      }
+    },
+    {
+      "id": "junction:sidi-mohamed-el-wahda",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 1020,
+        "violations": 1,
+        "controller_violations": 0,
+        "display_checks": 1020,
+        "display_violations": 1,
+        "failsafe_cuts": 0,
+        "last_violation": {
+          "t_ms": 198500,
+          "invariant": "INV-3 displayed green too short",
+          "detail": "NS 5000 ms"
+        }
+      },
+      "link": {
+        "losses": 0,
+        "reconnects": 0,
+        "resyncing": false,
+        "can_reconnect": true
+      },
+      "advice": "on",
+      "fallbacks": 1,
+      "recs": {
+        "accepted": 65,
+        "rejected": 0,
+        "withheld": 29,
+        "optimizer_errors": 0
+      }
+    },
+    {
+      "id": "junction:rn29-anoual",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 1020,
+        "violations": 1,
+        "controller_violations": 0,
+        "display_checks": 1020,
+        "display_violations": 1,
+        "failsafe_cuts": 0,
+        "last_violation": {
+          "t_ms": 200500,
+          "invariant": "INV-3 displayed green too short",
+          "detail": "EW 5250 ms"
+        }
+      },
+      "link": {
+        "losses": 0,
+        "reconnects": 0,
+        "resyncing": false,
+        "can_reconnect": true
+      },
+      "advice": "on",
+      "fallbacks": 1,
+      "recs": {
+        "accepted": 65,
+        "rejected": 0,
+        "withheld": 29,
+        "optimizer_errors": 0
+      }
+    },
+    {
+      "id": "junction:sidi-mohamed-north",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 1020,
+        "violations": 1,
+        "controller_violations": 0,
+        "display_checks": 1020,
+        "display_violations": 1,
+        "failsafe_cuts": 0,
+        "last_violation": {
+          "t_ms": 196250,
+          "invariant": "INV-3 displayed green too short",
+          "detail": "NS 5000 ms"
+        }
+      },
+      "link": {
+        "losses": 0,
+        "reconnects": 0,
+        "resyncing": false,
+        "can_reconnect": true
+      },
+      "advice": "on",
+      "fallbacks": 1,
+      "recs": {
+        "accepted": 65,
+        "rejected": 0,
+        "withheld": 29,
+        "optimizer_errors": 0
+      }
+    }
+  ]
+}

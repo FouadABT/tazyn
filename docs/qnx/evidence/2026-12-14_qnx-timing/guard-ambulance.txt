@@ -1,0 +1,19 @@
+E11 ambulance - started 2026-12-14T21:05:16.237+00:00
+precondition: running, 1x, realtime (running) => PASS
+precondition: 5 crossroads {'qnx'} => PASS
+precondition: no crossroad lost => PASS
+POST /api/city/ambulance {"junction": "junction:rn29-anoual", "approach": "W"} -> {"queued": "ambulance", "junction": "junction:rn29-anoual", "approach": "W"}
+[Full ambulance JSON omitted. Verdicts below are unmodified.]
+ambulance arrived (after 75.1 s) => PASS
+the crossroad's controller ACCEPTED the request => PASS
+the request was cleared once the ambulance was past => PASS
+controller reported preempt=EW for this request => PASS
+junction:ibn-khaldoun-11-janvier: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, link losses +0, fallbacks +0) => PASS
+junction:mohammed-v-bir-anzaren: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, link losses +0, fallbacks +0) => PASS
+junction:rn29-anoual: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, link losses +0, fallbacks +0) => PASS
+junction:sidi-mohamed-el-wahda: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, link losses +0, fallbacks +0) => PASS
+junction:sidi-mohamed-north: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, link losses +0, fallbacks +0) => PASS
+displayed conflicting pairs=0 => PASS
+missed API polls=0 => PASS
+city stats: {"realtime_stalls": 0, "realtime_max_lag_s": 0.0}
+RESULT e11_ambulance=PASS

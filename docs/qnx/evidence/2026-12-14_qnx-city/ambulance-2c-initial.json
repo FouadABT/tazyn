@@ -1,0 +1,10 @@
+{
+  "observed_at": "2026-12-14T20:11:52.522891+00:00",
+  "controllers": {
+    "junction:mohammed-v-bir-anzaren": "STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=16837 misses=75 late_min_us=72 late_max_us=1214667 late_mean_us=1622 hist=0:0:2:2843:9695:3894:403",
+    "junction:ibn-khaldoun-11-janvier": "STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=16810 misses=65 late_min_us=219 late_max_us=1214644 late_mean_us=1830 hist=0:0:0:1376:8488:6550:396",
+    "junction:sidi-mohamed-el-wahda": "STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=16899 misses=63 late_min_us=183 late_max_us=1390141 late_mean_us=1470 hist=0:0:0:2692:8831:5013:363",
+    "junction:rn29-anoual": "STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=16844 misses=56 late_min_us=66 late_max_us=1229061 late_mean_us=1410 hist=0:0:13:7033:6638:2792:368",
+    "junction:sidi-mohamed-north": "STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=16820 misses=67 late_min_us=110 late_max_us=2542138 late_mean_us=1475 hist=0:0:0:8536:5183:2732:369"
+  }
+}

@@ -21,11 +21,14 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import math
 import time
 from collections import deque
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Protocol
+
+from .barrier import Barrier
 
 log = logging.getLogger(__name__)
 
@@ -139,17 +142,30 @@ class Bridge:
     _shown: tuple[str, str] | None = None  # last pair the model is following; None = flashing / re-syncing
     _hold_until: float | None = None
     _rx: bytes = b""
+    barrier: Barrier | None = None
+    _run_id: str = ""
+    _frame: Mapping[str, Any] | None = None
+    _platform: str = ""
+    _received: float | None = None
 
     def decide(self) -> Decision:
         """The controller's current decision, or flashing red if it cannot be mirrored (never raises)."""
+        self._run_id, self._frame, self._platform = "", None, ""
         try:
             snap = self.fetch()
             frame = snap.get("frame") or {}
+            if isinstance(snap.get("run_id"), str):
+                self._run_id = snap["run_id"]
             if snap.get("status") == "running":
                 why = self.watch.problem(frame.get("t_s"), self.clock())
                 if why:
                     return Decision(*FLASH, why)
-            return aspects_for(snap, self.junction_id)
+            d = aspects_for(snap, self.junction_id)
+            if d.pair != FLASH:
+                self._frame = frame
+                signal = next(s for s in frame["signals"] if s.get("id") == self.junction_id)
+                self._platform = signal["controller"].get("platform", "")
+            return d
         except Exception as exc:  # API down or malformed payload: never keep showing an old decision
             return Decision(*FLASH, f"city API unreachable or malformed: {exc}")
 
@@ -177,8 +193,32 @@ class Bridge:
     def send(self, d: Decision) -> None:
         self.seq = max(self.seq + 1, self.wall_ms())  # strictly increasing, also across bridge restarts
         self.port.write(f"A {self.seq} {d.ns} {d.ew}\n".encode("ascii"))
+        now = self.clock()
+        t = self._frame.get("t_s") if self._frame else None
+        fresh = d.pair != FLASH and isinstance(t, int | float) and not isinstance(t, bool) and math.isfinite(t)
+        if self.barrier is not None:
+            prev = self.barrier.target
+            target = self.barrier.update(self._run_id, self._frame if fresh else None, self.junction_id)
+            self.port.write(f"B {self.seq} {target.command}\n".encode("ascii"))
+            self.barrier.sent(self.seq, now)
+            if target != prev:
+                log.info("model barrier requested %s (%s, edge %s)", target.command, target.state, target.edge or "-")
         if self.record is not None:
-            self.record({"seq": self.seq, "mono": self.clock(), "ns": d.ns, "ew": d.ew, "reason": d.reason})
+            row = {
+                "kind": "command",
+                "seq": self.seq,
+                "mono": now,
+                "ns": d.ns,
+                "ew": d.ew,
+                "reason": d.reason,
+                "junction": self.junction_id,
+                "run_id": self._run_id,
+                "city_t_s": t if fresh else None,
+                "platform": self._platform,
+            }
+            if self.barrier is not None:
+                row.update(barrier=target.command, barrier_state=target.state, edge=target.edge)
+            self.record(row)
 
     def step(self) -> Decision:
         d = self.follow(self.decide())
@@ -194,14 +234,41 @@ class Bridge:
             line = raw.decode("ascii", "replace").strip()
             if line.startswith("S "):
                 self.node_status = line
+                self._received = self.clock()
+                if self.record is not None:
+                    self.record(
+                        {
+                            "kind": "node",
+                            "mono": self._received,
+                            "junction": self.junction_id,
+                            "run_id": self._run_id,
+                            "platform": self._platform,
+                            "status": line,
+                            "barrier": self.barrier_report(),
+                        }
+                    )
             elif line.startswith("E "):
                 self.node_errors.append(line[2:])
                 log.warning("table-top node refused a command: %s", line[2:])
+
+    def barrier_report(self) -> dict[str, Any] | None:
+        if self.barrier is None:
+            return None
+        fields = dict(kv.split("=", 1) for kv in self.node_status.split()[1:] if "=" in kv)
+        return self.barrier.report(fields, self.clock())
+
+    def take_status(self) -> str:
+        """Post at most one heartbeat per serial sample, even when the city still polls normally."""
+        received, self._received = self._received, None
+        return self.node_status if received is not None and self.clock() - received <= 1.0 else ""
 
     def resync(self) -> None:
         """Forget what the model shows (e.g. the node was unplugged and rebooted): next commands re-sync through
         all red, exactly as after a fallback."""
         self._shown, self._hold_until, self._rx = None, None, b""
+        self._received, self.node_status = None, ""
+        if self.barrier is not None:
+            self.barrier.update("", None, self.junction_id)
 
     def close(self) -> None:
         with contextlib.suppress(Exception):  # best effort; the node's watchdog flashes red anyway

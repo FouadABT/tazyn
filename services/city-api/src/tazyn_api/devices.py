@@ -25,10 +25,10 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from tazyn_tabletop.bridge import Bridge, Decision
-from tazyn_tabletop.node_logic import Logic
+from tazyn_tabletop.node_logic import BARRIER_TIMEOUT_MS, Logic
 
 log = logging.getLogger("tazyn.devices")
 router = APIRouter()
@@ -119,6 +119,26 @@ class CommandRequest(BaseModel):
     after: int | None = Field(default=None, ge=0, le=10**16)  # last sequence number the device applied
 
 
+class BarrierReport(BaseModel):
+    """USB bridge telemetry only. Firmware acknowledgements cannot measure a servo angle."""
+
+    model_config = ConfigDict(extra="forbid")
+    run_id: str = Field(max_length=128)
+    command: Literal["up", "down"]
+    state: Literal["closed", "clear", "parked"]
+    edge: str = Field(max_length=160)
+    reported: Literal["up", "down", ""]
+    ack_seq: int | None = Field(default=None, ge=0, lt=10**16, strict=True)
+
+    @model_validator(mode="after")
+    def consistent(self) -> BarrierReport:
+        if (self.state == "closed") != (self.command == "down") or (self.state == "closed" and not self.edge):
+            raise ValueError("Only a confirmed model closure can request down")
+        if self.ack_seq is not None and self.reported != self.command:
+            raise ValueError("An acknowledged command must match the reported setting")
+        return self
+
+
 class DeviceReport(BaseModel):
     """What a real signal device (or the bridge in front of it) says about itself."""
 
@@ -128,6 +148,15 @@ class DeviceReport(BaseModel):
     shown: str = Field(default="", pattern=r"^([GYRF]{2})?$")
     link: Literal["ok", "lost", ""] = ""
     errors: int = Field(default=0, ge=0, le=1_000_000)
+    barrier: BarrierReport | None = None
+
+    @model_validator(mode="after")
+    def usb_status(self) -> DeviceReport:
+        if self.barrier is not None and (
+            self.transport != "usb-serial" or (self.link != "ok" and self.barrier.ack_seq is not None)
+        ):
+            raise ValueError("Barrier telemetry requires USB and acknowledgements need a live link")
+        return self
 
 
 class CameraObservation(BaseModel):
@@ -293,6 +322,8 @@ class DeviceHub:
             s.transport = r.transport
             s.mode, s.hardware, s.last_seen, s.link_cut = "external", r.hardware, self._clock(), False
             s.report = {"shown": r.shown, "link": r.link, "errors": r.errors}
+            if r.barrier is not None:
+                s.report["barrier"] = r.barrier.model_dump()
 
     def observe(self, device_id: str, o: CameraObservation) -> None:
         with self._lock:
@@ -399,6 +430,27 @@ class DeviceHub:
             cameras = [
                 self._camera_state(s, now, frame.get("vehicles") or [], running) for s in slots if s.kind == "camera"
             ]
+        # Attribute the controller from this city frame, independently of the self-reported USB heartbeat.
+        sources = {sig["id"]: sig for sig in frame.get("signals", [])}
+        for device in signals:
+            sig = sources.get(device["junction_id"], {})
+            ctl = sig.get("controller") or {}
+            if (
+                running
+                and not ctl.get("lost")
+                and sig.get("controlled_by") == "tazyn"
+                and ctl.get("platform") in ("host", "qnx")
+            ):
+                device["controller_platform"] = ctl["platform"]
+            barrier = device.get("barrier")
+            if barrier and (
+                not device["connected"]
+                or not running
+                or not barrier["run_id"]
+                or device["age_s"] > BARRIER_TIMEOUT_MS / 1000
+                or barrier["run_id"] != snap.get("run_id")
+            ):
+                device.pop("barrier")
         return {
             "run": {"status": snap.get("status"), "speed": snap.get("speed"), "clock": frame.get("clock")},
             "signals": signals,

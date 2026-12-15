@@ -1,6 +1,7 @@
 # Deployment model
 
-Three deployment models are described. Only (a) is implemented and verified.
+For the public visitor site, see the [static demonstration](../hackathon/PUBLIC_DEMO.md).
+It serves recorded data only and has no control-plane connection. The following models describe the separate controller environments.
 
 | Model | Status |
 |---|---|

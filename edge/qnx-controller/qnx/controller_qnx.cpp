@@ -106,8 +106,14 @@ void* control_thread(void* arg) {
     if (err == EINTR) continue;
     const std::int64_t woke_ns = monotonic_ns();
     pthread_mutex_lock(&s->mu);
+    // Wake-up lateness, measured at the wake-up. It does not include the wait for the lock (a command being
+    // evaluated); that wait is bounded by one command evaluation and is not in STATS (safety review E11, 6).
     s->stats->record((woke_ns - next_ns) / 1000LL);
-    s->ctl->tick((woke_ns - s->t0_ns) / 1000000LL);
+    // The evaluation time is read INSIDE the lock, like the message thread's (now_ms under s->mu). Read before
+    // the lock, it could be older than a command evaluated on another CPU in between, and the controller would
+    // latch "clock_regression" (seen on the 5-controller QEMU target, 2026-12-11). Under the lock, the times
+    // given to the controller by both threads never go backwards.
+    s->ctl->tick(now_ms(*s));
     pthread_mutex_unlock(&s->mu);
     next_ns += period_ns;
     // If we fell more than one period behind, resynchronise instead of bursting.

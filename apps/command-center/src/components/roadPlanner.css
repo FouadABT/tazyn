@@ -1,0 +1,196 @@
+.live-map .tm-summary .qc-tabs.ob-tabs {
+  display: flex;
+  gap: 2px;
+}
+.live-map .tm-summary .qc-tabs.ob-tabs button {
+  min-width: 0;
+  gap: 3px;
+  font-size: 11.5px;
+}
+.rp {
+  padding-bottom: 18px;
+}
+.rp h2 {
+  font-size: 18px;
+  line-height: 1.25;
+  margin: 4px 0;
+}
+.rp-modes,
+.rp-picks {
+  display: flex;
+  gap: 6px;
+}
+.rp-modes {
+  background: #edf3f4;
+  padding: 3px;
+  border-radius: 10px;
+}
+.rp-modes button,
+.rp-picks button {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 750;
+  padding: 7px 2px;
+  flex: 1;
+  border-radius: 8px;
+  color: #425b60;
+}
+.rp-modes button[aria-pressed="true"] {
+  background: white;
+  color: #085b52;
+  box-shadow: 0 1px 4px #123b421a;
+}
+.rp-picks button {
+  border: 1px solid #d7e2e3;
+}
+.rp-picks button[aria-pressed="true"] {
+  color: #6134b6;
+  background: #f1ecff;
+  border-color: #ad91ed;
+}
+.rp-picks button:hover,
+.rp-modes button:hover {
+  background: #e9e6f9;
+}
+.rp-main,
+.rp-live,
+.rp-what,
+.rp-survey,
+.rp-impact,
+.rp-ends {
+  display: grid;
+  gap: 7px;
+}
+.rp-main,
+.rp-live,
+.rp-what {
+  border: 1px solid #dce6e6;
+  padding: 12px;
+  border-radius: 14px;
+  background: white;
+}
+.rp-main h3 {
+  font-size: 16px;
+  margin: 3px 0 0;
+}
+.rp .rp-status,
+.rp-find,
+.rp summary,
+.rp-ends span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 750;
+}
+.rp-status {
+  color: #097456;
+}
+.rp-status.flagged,
+.rp .rp-warning {
+  color: #995018;
+}
+.rp-find {
+  color: #653cbb;
+  min-height: 27px;
+}
+.rp-find:hover {
+  text-decoration: underline;
+}
+.rp-ends {
+  margin: 3px 0 5px;
+  gap: 5px;
+}
+.rp-ends span {
+  overflow-wrap: anywhere;
+}
+.rp-ends b {
+  display: grid;
+  place-items: center;
+  background: #f0eaff;
+  color: #6233bc;
+  min-width: 21px;
+  height: 21px;
+  font-size: 11px;
+  border-radius: 50%;
+}
+.rp-path,
+.rp-survey span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #466268;
+}
+.rp-path strong,
+.rp-survey strong {
+  margin-left: auto;
+  color: #173438;
+}
+.rp-path i {
+  width: 25px;
+  border-top: 3px solid #1467df;
+}
+.rp-path.new i {
+  border-top: 3px dashed #7c3aed;
+}
+.rp-impact {
+  border-radius: 10px;
+  color: #542e9c;
+  background: #f4f0ff;
+  padding: 10px;
+  gap: 2px;
+}
+.rp-survey {
+  gap: 3px;
+  padding: 2px 0;
+}
+.rp-live {
+  background: #f3faf8;
+}
+.rp-what label {
+  display: grid;
+  gap: 8px;
+  font-weight: 800;
+}
+.rp-what input {
+  width: 100%;
+  accent-color: #7438ce;
+  cursor: pointer;
+}
+.rp-details summary {
+  color: #4b6169;
+  cursor: pointer;
+}
+.rp-details p {
+  margin-top: 6px;
+}
+.rp .ob-input select {
+  max-width: 100%;
+  width: 100%;
+}
+.rp .ob-input,
+.rp-main,
+.rp-what,
+.rp-live {
+  min-width: 0;
+}
+.live-map .ob .rp-entry {
+  background: #f6f3ff;
+  border-color: #e3daf8;
+  color: #5531a4;
+}
+.live-map .ob .rp-entry:hover {
+  background: #ede7ff;
+}
+.live-map .ob .rp-entry svg.lucide {
+  color: #6835bc;
+}
+@media (max-width: 400px) {
+  .live-map .tm-summary .qc-tabs.ob-tabs svg {
+    display: none;
+  }
+}

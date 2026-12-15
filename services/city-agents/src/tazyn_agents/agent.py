@@ -1,7 +1,7 @@
 """TAZYN AI agents: Claude with tools from local MCP servers (client-side MCP over stdio).
 
-Advisory only. The agents read the simulated city through MCP tools and may post suggestions to the operator's
-advisory board. They cannot set signal aspects or actuate anything (docs/safety/SAFETY_BOUNDARIES.md): model
+Advisory only. The agents read the simulated city through MCP tools and offer draft suggestions to staff.
+They cannot set signal aspects or actuate anything (docs/safety/SAFETY_BOUNDARIES.md): model
 output is untrusted advice for a human.
 
 Credentials are resolved by the Anthropic SDK from the environment (ANTHROPIC_API_KEY, or an `ant auth login`
@@ -37,8 +37,7 @@ Use the tools to look at the current state before you answer; do not guess numbe
 is an assumption or an estimate, because the operator may repeat your answer to city staff.
 
 You advise; you do not control. Signal timing is decided by a separate safety controller and you have no tool \
-that changes signals, signs or anything physical. When you have a concrete, useful suggestion, record it with \
-post_advisory so it appears on the operator's board, then summarise it in your answer.
+that changes signals, signs or anything physical. Offer a draft suggestion for staff to review before saving.
 
 Answer in the operator's language, in short plain sentences a non-engineer can follow."""
 
@@ -92,8 +91,13 @@ def credentials_hint() -> str:
 
 
 def _server_env() -> dict[str, str]:
-    """Environment for MCP server processes: everything except Anthropic credentials, which only the agent needs."""
-    return {k: v for k, v in os.environ.items() if not k.upper().startswith("ANTHROPIC_")}
+    """MCP only needs runtime paths and the configured city API address."""
+    from .inference import child_environment
+
+    env = child_environment()
+    if "TAZYN_API_URL" in os.environ:
+        env["TAZYN_API_URL"] = os.environ["TAZYN_API_URL"]
+    return env
 
 
 async def _connect(stack: AsyncExitStack, spec: ServerSpec) -> ClientSession:
@@ -127,7 +131,7 @@ async def run_agent(question: str, role: str, on_step: Callable[[dict[str, Any]]
         for spec in load_servers():
             session = await _connect(stack, spec)
             listed = (await session.list_tools()).tools
-            tools += [async_mcp_tool(t, session) for t in listed]
+            tools += [async_mcp_tool(t, session) for t in listed if t.name != "post_advisory"]
             on_step({"type": "server", "name": spec.name, "tools": len(listed)})
         runner = client.beta.messages.tool_runner(
             model=MODEL,
@@ -138,9 +142,6 @@ async def run_agent(question: str, role: str, on_step: Callable[[dict[str, Any]]
                 {"type": "text", "text": _BASE + "\n\n" + ROLES[role]["focus"], "cache_control": {"type": "ephemeral"}}
             ],
             output_config={"effort": "medium"},
-            # If a request is declined by a safety classifier, let the API retry it on its default fallback.
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
             tools=tools,
             messages=[{"role": "user", "content": question}],
         )

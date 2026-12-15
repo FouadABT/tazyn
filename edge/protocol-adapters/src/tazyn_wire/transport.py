@@ -9,11 +9,14 @@ implementation and platform actually answered (provenance).
 
 from __future__ import annotations
 
+import os
 import socket
 import subprocess
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
+from contextlib import suppress
 from pathlib import Path
+from typing import TextIO
 
 from .codec import TERMINAL_VERBS
 
@@ -42,8 +45,11 @@ class Transport(ABC):
 class SubprocessTransport(Transport):
     def __init__(self, argv: Sequence[str | Path]) -> None:
         self._argv = [str(a) for a in argv]
+        # The host controller only needs OS runtime paths. Never inherit operator or model credentials.
+        allowed = {"PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR", "PATHEXT", "LANG", "LC_ALL"}
         self._proc = subprocess.Popen(  # noqa: S603 - argv is built by our own code, no shell
             self._argv,
+            env={k: v for k, v in os.environ.items() if k.upper() in allowed},
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -94,30 +100,60 @@ class TcpTransport(Transport):
 
     def __init__(self, host: str, port: int = 7300, timeout_s: float = 2.0) -> None:
         self._sock = socket.create_connection((host, port), timeout=timeout_s)
-        self._file = self._sock.makefile("rw", encoding="ascii", newline="\n")
-        self.hello = self._readline()
+        self._file: TextIO | None = None
+        try:
+            self._sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            self._file = self._sock.makefile("rw", encoding="ascii", newline="\n")
+            self.hello = self._readline()
+        except BaseException:
+            self._disconnect()
+            raise
 
     def _readline(self) -> str:
+        if self._file is None:
+            raise ConnectionError("gateway connection is closed")
         line = self._file.readline()
         if not line:
             raise ConnectionError("gateway closed the connection")
+        if not line.endswith("\n"):
+            raise ConnectionError("gateway closed mid-reply")
         return line.rstrip("\r\n")
 
     def exchange(self, line: str) -> list[str]:
-        self._file.write(line + "\n")
-        self._file.flush()
-        out: list[str] = []
-        while True:
-            r = self._readline()
-            out.append(r)
-            if self._is_terminal(r):
-                return out
+        if self._file is None:
+            raise ConnectionError("gateway connection is closed")
+        try:
+            self._file.write(line + "\n")
+            self._file.flush()
+            out: list[str] = []
+            while True:
+                r = self._readline()
+                out.append(r)
+                if self._is_terminal(r):
+                    return out
+        except BaseException:
+            # The gateway may already have processed this request. Never retry or send QUIT on a broken stream.
+            self._disconnect()
+            raise
+
+    def _disconnect(self) -> None:
+        stream, self._file = self._file, None
+        # Disable writes before the makefile's implicit close-time flush, including after a failed send.
+        with suppress(OSError):
+            self._sock.shutdown(socket.SHUT_RDWR)
+        if stream is not None:
+            with suppress(OSError, ValueError):
+                stream.close()
+        with suppress(OSError):
+            self._sock.close()
 
     def close(self) -> None:
+        if self._file is None:
+            return
         try:
             self._file.write("QUIT v=1\n")
             self._file.flush()
-        except OSError:
+        except (OSError, ValueError):
             pass
-        self._file.close()
-        self._sock.close()
+        finally:
+            self._disconnect()

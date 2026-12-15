@@ -1,0 +1,51 @@
+E11 link - started 2026-12-11T23:50:14.387+00:00
+precondition: running, 1x, realtime (running) => PASS
+precondition: 5 crossroads {'qnx'} => PASS
+precondition: no crossroad lost => PASS
+target STATS before (non-draining):
+date=
+== tazyn_mohammed_v_bir_anzaren
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=4160 misses=1 late_min_us=768 late_max_us=34731 late_mean_us=1315 hist=0:0:0:0:791:3350:19
+== tazyn_ibn_khaldoun_11_janvier
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=4161 misses=1 late_min_us=906 late_max_us=30066 late_mean_us=1429 hist=0:0:0:0:79:4068:14
+== tazyn_sidi_mohamed_el_wahda
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=4161 misses=0 late_min_us=665 late_max_us=19460 late_mean_us=1086 hist=0:0:0:0:2477:1665:19
+== tazyn_rn29_anoual
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=4162 misses=1 late_min_us=641 late_max_us=25252 late_mean_us=1069 hist=0:0:0:0:2514:1635:13
+== tazyn_sidi_mohamed_north
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=4162 misses=0 late_min_us=151 late_max_us=15047 late_mean_us=565 hist=0:0:0:2509:1379:262:12
+RESULT city_status=PASS
+Log in artifacts/evidence/qnx-city-20261211T235014Z
+link-cut:
+RESULT link_cut=FAIL (pfctl -f)
+FAILED: no link_cut=PASS (see artifacts/evidence/qnx-city-20261211T235019Z/link_cut.log)
+every crossroad reported lost after the cut (after None s) => FAIL
+every lost crossroad displayed all red for the whole cut => PASS
+link-restore:
+RESULT link_restore=PASS (no cut active)
+Log in artifacts/evidence/qnx-city-20261211T235105Z
+every crossroad reconnected and re-synchronised (after None s) => FAIL
+every controller ADAPTIVE again (after 0.0 s) => PASS
+target STATS after (non-draining):
+date=
+== tazyn_mohammed_v_bir_anzaren
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=6986 misses=1 late_min_us=721 late_max_us=34731 late_mean_us=1311 hist=0:0:0:0:1461:5485:40
+== tazyn_ibn_khaldoun_11_janvier
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=6986 misses=3 late_min_us=887 late_max_us=35685 late_mean_us=1442 hist=0:0:0:0:182:6771:33
+== tazyn_sidi_mohamed_el_wahda
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=6987 misses=1 late_min_us=632 late_max_us=35448 late_mean_us=1086 hist=0:0:0:0:4254:2695:38
+== tazyn_rn29_anoual
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=6987 misses=1 late_min_us=641 late_max_us=25252 late_mean_us=1070 hist=0:0:0:0:4232:2725:30
+== tazyn_sidi_mohamed_north
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=6987 misses=1 late_min_us=134 late_max_us=28021 late_mean_us=569 hist=0:0:0:4320:2190:450:27
+RESULT city_status=PASS
+Log in artifacts/evidence/qnx-city-20261211T235236Z
+junction:ibn-khaldoun-11-janvier: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, fallbacks +0) => PASS
+junction:mohammed-v-bir-anzaren: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, fallbacks +0) => PASS
+junction:rn29-anoual: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, fallbacks +0) => PASS
+junction:sidi-mohamed-el-wahda: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, fallbacks +0) => PASS
+junction:sidi-mohamed-north: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, fallbacks +0) => PASS
+displayed conflicting pairs=0 => PASS
+missed API polls=0 => PASS
+city stats: {"realtime_stalls": 0, "realtime_max_lag_s": 0.0}
+RESULT e11_link=FAIL

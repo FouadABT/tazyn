@@ -1,11 +1,20 @@
 import type { Street } from "./city";
 
-export type MapMode = "class" | "lanes" | "speed";
+export type MapMode = "class" | "lanes" | "speed" | "slope";
+
+/** The API joins lane counts, but retains the forward SUMO edge shape. The center of
+ * the combined pavement is half the reverse carriageway width to its left in Taza.
+ * Offset the drawing once for all layers. Vehicle and signal coordinates stay intact. */
+export function centeredStreet(street: Street): Street {
+  const reverse = street.l[1];
+  return reverse ? { ...street, p: offsetLine(street.p, reverse * 1.6) } : street;
+}
 
 export const MODE_LABEL: Record<MapMode, string> = {
   class: "Road type",
   lanes: "Lanes & capacity",
   speed: "Speed limit",
+  slope: "Road slope",
 };
 
 const CLASS_STYLE: Record<string, [string, number]> = {

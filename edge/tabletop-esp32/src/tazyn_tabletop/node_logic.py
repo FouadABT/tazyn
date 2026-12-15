@@ -9,6 +9,7 @@
 # Protocol: docs/hackathon/TABLETOP_ESP32.md.
 
 WATCHDOG_MS = 1000  # no valid aspect command for this long -> flashing red
+BARRIER_TIMEOUT_MS = 1500  # separate servo refresh, unrelated to the lamp watchdog
 FLASH_HALF_PERIOD_MS = 500
 MAX_LINE = 48  # longer lines are dropped whole
 MAX_CHARS_PER_LOOP = 128  # bound input handling so the lamps are refreshed every loop
@@ -29,6 +30,7 @@ class Logic:
         self.last_ok_ms = None
         self.last_seq = None
         self.last_barrier_seq = None
+        self.last_barrier_ms = None
         self.barrier = "up"
         self.errors = 0
         self.last_error = ""
@@ -70,12 +72,18 @@ class Logic:
             if self.last_barrier_seq is not None and seq <= self.last_barrier_seq:
                 return self._error("stale or replayed seq " + parts[1])
             self.last_barrier_seq = seq
+            self.last_barrier_ms = now_ms
             self.barrier = parts[2]
             return None
         return self._error("unknown command")
 
     def link_ok(self, now_ms):
         return self.last_ok_ms is not None and now_ms - self.last_ok_ms <= WATCHDOG_MS
+
+    def barrier_position(self, now_ms):
+        if self.last_barrier_ms is None or now_ms - self.last_barrier_ms > BARRIER_TIMEOUT_MS:
+            return "up"
+        return self.barrier
 
     def outputs(self, now_ms):
         """Lamps to drive now: ((ns_red, ns_yellow, ns_green), (ew_red, ew_yellow, ew_green))."""
@@ -87,4 +95,7 @@ class Logic:
     def status(self, now_ms):
         shown = "FF" if self.shown is None or not self.link_ok(now_ms) else self.shown[0] + self.shown[1]
         link = "ok" if self.link_ok(now_ms) else "lost"
-        return f"S seq={self.last_seq} link={link} shown={shown} barrier={self.barrier} errors={self.errors}"
+        pos = self.barrier_position(now_ms)
+        fresh = self.last_barrier_ms is not None and now_ms - self.last_barrier_ms <= BARRIER_TIMEOUT_MS
+        bseq = self.last_barrier_seq if fresh else None
+        return f"S seq={self.last_seq} link={link} shown={shown} barrier={pos} errors={self.errors} bseq={bseq}"

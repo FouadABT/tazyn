@@ -20,6 +20,7 @@ from pathlib import Path
 import sumolib
 
 from .config import CityConfig
+from .elevation import graded_network
 from .fileio import write_if_changed
 from .sumo_env import binary, run_logged
 
@@ -51,6 +52,13 @@ def build_dir(cfg: CityConfig, root: Path) -> Path:
     d = root / "city" / cfg.slug
     d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+def driving_network(net_path: Path) -> list[str]:
+    """Use the same physics for live, comparison and baseline traffic, including cached vehicle mixes."""
+    if net_path.name != "taza.net.xml":
+        return ["-n", str(net_path)]
+    return ["-n", str(graded_network(net_path)), "--default.carfollowmodel", "KraussPS", "--slope-centered", "true"]
 
 
 def _resolve(cfg: CityConfig, net: sumolib.net.Net) -> list[ResolvedJunction]:

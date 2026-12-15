@@ -76,6 +76,13 @@ class SafetyMonitor:
         self._state = state
         self._entered = t_ms - elapsed_ms if elapsed_ms is not None and elapsed_ms >= 0 else None
 
+    def observation_gap(self) -> None:
+        """The link to the controller was down: consecutive state observations no longer bracket a single
+        step, so the next one is not compared with the last one before the gap. The audit trail is still checked
+        in full: the controller buffers its events and hands the backlog to the next query (a lost or truncated
+        backlog shows up as a trace-consistency violation)."""
+        self._shown = None
+
     def observe_state(self, t_ms: int, state: str) -> None:
         """What was DISPLAYED at consecutive observations must be equal or one legal step apart."""
         prev, self._shown = self._shown, state
@@ -89,7 +96,14 @@ class SafetyMonitor:
         if ns in PERMISSIVE and ew in PERMISSIVE:
             self.violations.append(Violation(t_ms, "INV-1 no conflicting aspects", f"ns={ns} ew={ew}"))
 
+    def audit_gap(self, t_ms: int, detail: str) -> None:
+        """Part of the audit trail was lost (dropped or truncated by the controller): never silent."""
+        self.violations.append(Violation(t_ms, "INV-7 audit trail incomplete", detail))
+
     def observe_event(self, t_ms: int, etype: str, fields: dict[str, str]) -> None:
+        if etype == "EVENTS_TRUNCATED":
+            self.audit_gap(t_ms, f"reply truncated, {fields.get('count', '?')} events not delivered")
+            return
         if etype == "START":
             self._state, self._entered = "INIT_ALL_RED", t_ms
             self.startup_observed = True
@@ -104,7 +118,12 @@ class SafetyMonitor:
         if (frm, to) not in ALLOWED:
             self.violations.append(Violation(t_ms, "INV-2 permitted transitions", f"{frm}->{to}"))
         if self._state is not None and frm != self._state:
-            self.violations.append(Violation(t_ms, "trace consistency", f"from={frm} expected {self._state}"))
+            # A missing transition is a violation. Its successor cannot be timed from a different
+            # phase's entry, e.g. using NS_GREEN's start as the start of an unobserved NS_YELLOW.
+            self.violations.append(
+                Violation(t_ms, "trace consistency", f"from={frm} expected {self._state}, {frm} duration unknown")
+            )
+            self._entered = None
         if self._state is None or self._entered is None:
             # Baseline or interval start unknown (attached mid-run): the edge is checked above,
             # but the interval's start was not observed, so its duration cannot be judged.

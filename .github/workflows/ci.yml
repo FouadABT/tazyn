@@ -26,10 +26,35 @@ jobs:
           set -e
           bad=$(git ls-files | grep -Ei '(^|/)qnx800/|\.qlic$|\.ifs$|\.qcow2$|(^|/)\.env$|\.pem$|\.key$|\.(exe|dll|so|a|lib|obj|o)$' || true)
           if [ -n "$bad" ]; then echo "::error::forbidden files tracked:"; echo "$bad"; exit 1; fi
-      - name: No file larger than 2 MB
+      - name: Limit source files to 2 MiB except the two pinned demo artifacts
+        shell: python
         run: |
-          big=$(git ls-files -z | xargs -0 du -k 2>/dev/null | awk '$1 > 2048 {print $2}')
-          if [ -n "$big" ]; then echo "::error::large files: $big"; exit 1; fi
+          import hashlib
+          import os
+          import pathlib
+          import subprocess
+
+          # Keep the original clip and the complete 1,800-sample record.
+          # Only these exact bytes qualify for an exception.
+          pinned = {
+              "apps/command-center/public/demo/roundabout.webm":
+                  "6e06519359cd198ce9d8aa51056c868db3264e9d55482f3262e94979e6daf488",
+              "docs/qnx/evidence/2026-12-11_qnx-e11/soak30_samples.jsonl":
+                  "91051c8eae5aae961e6d25f4ef7ddec507c951f4157dbf31ec9b66212708d528",
+          }
+          failed = False
+          for name in subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0"):
+              if not name:
+                  continue
+              path = pathlib.Path(os.fsdecode(name))
+              if path.stat().st_size <= 2 * 1024 * 1024:
+                  continue
+              with path.open("rb") as source:
+                  digest = hashlib.file_digest(source, "sha256").hexdigest()
+              if pinned.get(path.as_posix()) != digest:
+                  print(f"::error::File exceeds 2 MiB without an exact exception: {path}")
+                  failed = True
+          raise SystemExit(int(failed))
       - name: LICENSE present
         run: test -s LICENSE
 
@@ -65,6 +90,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sh edge/qnx-tests/preflight/syntax_check.sh
+      - name: Check deployment failure handling using local stand-ins
+        run: python3 -m unittest discover -s edge/qnx-tests/tests -v
 
   python:
     name: Python (lint + tests incl. scenario integration)

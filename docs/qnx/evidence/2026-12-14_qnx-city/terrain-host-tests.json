@@ -1,0 +1,134 @@
+{
+  "utc": "2026-12-14T20:14:18.7757307Z",
+  "run": {
+    "city": "taza",
+    "start_hour": 8,
+    "hours": 3,
+    "signals": "tazyn",
+    "strategy": "queue-weighted",
+    "realtime": true
+  },
+  "run_id": "run:06f96361ede24693a431f75716fa8a4e",
+  "status": "running",
+  "error": null,
+  "clock": "08:11:33",
+  "stats": {
+    "on_network": 224,
+    "mean_speed_kmh": 43.1,
+    "stopped": 20,
+    "arrived": 205,
+    "teleports": 0,
+    "demand_this_hour": 2400,
+    "by_type": {
+      "b": 13,
+      "k": 14,
+      "c": 127,
+      "t": 21,
+      "m": 26,
+      "v": 22,
+      "a": 1
+    },
+    "city_wait_vs": 5436,
+    "smart_wait_vs": 508,
+    "realtime_stalls": 1,
+    "realtime_max_lag_s": 1.53
+  },
+  "model": "KraussPS",
+  "uphill": 71,
+  "downhill": 56,
+  "slopes": 224,
+  "vehicles": 224,
+  "signals": [
+    {
+      "id": "junction:mohammed-v-bir-anzaren",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 2710,
+        "violations": 0,
+        "controller_violations": 0,
+        "display_checks": 2775,
+        "display_violations": 0,
+        "failsafe_cuts": 2,
+        "last_violation": null
+      }
+    },
+    {
+      "id": "junction:ibn-khaldoun-11-janvier",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 2708,
+        "violations": 1,
+        "controller_violations": 0,
+        "display_checks": 2775,
+        "display_violations": 1,
+        "failsafe_cuts": 1,
+        "last_violation": {
+          "t_ms": 319750,
+          "invariant": "INV-3 displayed green too short",
+          "detail": "NS 6500 ms"
+        }
+      }
+    },
+    {
+      "id": "junction:sidi-mohamed-el-wahda",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 2706,
+        "violations": 2,
+        "controller_violations": 2,
+        "display_checks": 2775,
+        "display_violations": 0,
+        "failsafe_cuts": 2,
+        "last_violation": {
+          "t_ms": 774854,
+          "invariant": "INV-2 yellow interval",
+          "detail": "10558 ms"
+        }
+      }
+    },
+    {
+      "id": "junction:rn29-anoual",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 2775,
+        "violations": 1,
+        "controller_violations": 0,
+        "display_checks": 2775,
+        "display_violations": 1,
+        "failsafe_cuts": 0,
+        "last_violation": {
+          "t_ms": 319750,
+          "invariant": "INV-3 displayed green too short",
+          "detail": "NS 6500 ms"
+        }
+      }
+    },
+    {
+      "id": "junction:sidi-mohamed-north",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 2775,
+        "violations": 3,
+        "controller_violations": 0,
+        "display_checks": 2775,
+        "display_violations": 3,
+        "failsafe_cuts": 0,
+        "last_violation": {
+          "t_ms": 471250,
+          "invariant": "INV-3 displayed green too short",
+          "detail": "NS 5500 ms"
+        }
+      }
+    }
+  ]
+}

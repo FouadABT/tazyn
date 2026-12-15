@@ -8,10 +8,11 @@ hackathon submission and the demo video. The technical record of results is
 (Windows/Linux `tazyn-controller-host`, ctest, pytest, benchmarks) as QNX evidence.
 If something has not run, say `NOT RUN` or `BLOCKED`.
 
-Status 2026-12-06: **nothing captured yet.** All items are BLOCKED on the QNX SDP and a
-QNX target. The QNX preflight (`edge/qnx-tests/preflight/syntax_check.sh`, host GCC
-against stub headers, all three sources `PREFLIGHT-OK`) is **not** evidence for any item
-below: it is not a QNX build.
+**Status on December 13.** The [QNX record](../qnx/QNX_VALIDATION.md) contains
+the QNX 8.0 build, target identity, FIFO scheduling, IPC, single-controller dashboard,
+five-controller city and fault demonstrations. The [latest target run](../qnx/evidence/2026-12-13_qnx-check/on_target.log)
+has 39 passing tests. The host-only syntax preflight provides no target evidence.
+Record fresh footage of the release before submission.
 
 ## What to capture
 
@@ -26,16 +27,24 @@ below: it is not a QNX build.
 | V7 | Timing stats (≥ 60 s) | `on_target.log` step 4 + shutdown line | Full `STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=... misses=... late_min_us=... late_max_us=... late_mean_us=... hist=...` line, unedited |
 | V8 | Overall result | `on_target.log` last line | `RESULT overall=PASS` (or `FAIL`: report it as is) |
 | V9 | Gateway from host | Terminal transcript of `nc <guest-ip> 7300` | `HELLO v=1 impl=tazyn-gateway platform=qnx clock=realtime transport=tcp`, a `QUERY v=1` → `STATE` exchange |
-| V10 | Screen recording | Screen capture of QEMU console + dashboard side by side | QNX boot / shell with `uname -a`, controller start log with `SCHED_FIFO`, and the dashboard banner reading **"QNX 8.0 target controller (lab)"** (source `qnx-controller`). See the note below. |
+| V10 | Screen recording | Capture the QEMU console and dashboard side by side | Show the guest identity, `SCHED_FIFO`, the dashboard source for the actual session, simulated traffic label and clock. Follow the procedure below. |
 
-Note on V10: by default the dashboard runs the **host** controller and its banner reads
-"Host controller — portable build, NOT QNX, not real-time". The API connects to
-`tazyn-gateway` only when started with `TAZYN_QNX_GATEWAY=<guest-ip>:7300`; then the
-banner reads "QNX 8.0 target controller (lab)" and `/api/health` reports
-`qnx_controller_connected: true`. This path has **not yet been verified against a real QNX
-target**. Until it has, do **not** record or describe the dashboard as QNX-driven. Show the
-QNX terminal evidence (V3–V9) and the host dashboard separately, each correctly labelled.
-When recording V10, capture `/api/health` as well.
+## Choosing the recording source
+
+- For a single junction set `TAZYN_QNX_GATEWAY=<guest-ip>:7300` and capture
+  `/api/health` during the live session. This is the [E9 path](../qnx/QNX_VALIDATION.md).
+- For the Taza city set `TAZYN_CITY_QNX` to the five printed mappings.
+  Capture [the QEMU start log and STATS](../qnx/QNX_QEMU.md#9-the-taza-city-on-the-qnx-target)
+  and `/api/city/state?lite=true` showing all five sources, the simulation clock,
+  realtime mode, ×1 and both monitors. The single-session health flag does not
+  describe the city session. A platform string in a gateway greeting alone cannot
+  prove where the controller executes.
+- Follow the [four-role recording plan](DEMO_VIDEO_PLAN.md). Keep the request,
+  junction, mode, outcome and staff view visible across each handoff. For the
+  planner, save both simulation inputs and outputs, the backend used and evidence
+  that the chosen offline method worked without cloud access.
+- Preserve the revision, binary hashes, unedited recordings, log timestamps and
+  notes of any stalls, lost links or fail-safe cuts for each take.
 
 ## Naming and storage
 

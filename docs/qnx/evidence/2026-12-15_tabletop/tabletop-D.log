@@ -1,0 +1,4 @@
+Dispatch run:a78ee5a420044f6ead727925dc82f80e 08:07:22 {'queued': 'ambulance', 'junction': 'junction:rn29-anoual', 'approach': 'W'}
+Operator exercise closed {'queued': 'closure', 'run_id': 'run:a78ee5a420044f6ead727925dc82f80e'}
+Operator exercise open {'queued': 'closure', 'run_id': 'run:a78ee5a420044f6ead727925dc82f80e'}
+Reported model settings ['down', 'up']

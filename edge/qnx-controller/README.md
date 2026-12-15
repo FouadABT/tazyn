@@ -6,7 +6,7 @@ The only component allowed to decide signal aspects.
 |---|---|---|
 | Portable core: FSM, validation, watchdog, emergency, audit, wire protocol | `include/`, `src/` | any C++20 compiler |
 | Host front-end (`tazyn-controller-host`, stdin/stdout, `--sim`/`--realtime`) | `host/` | Linux, Windows, macOS — **not QNX** |
-| QNX front-end: `tazyn-controller` (SCHED_FIFO loop + native IPC server), `tazyn-gateway` (TCP ↔ MsgSend), `tazyn-ctl` | `qnx/` | QNX SDP 8.0 only — **not yet compiled with qcc** |
+| QNX front-end: `tazyn-controller` (SCHED_FIFO loop + native IPC server), `tazyn-gateway` (TCP ↔ MsgSend), `tazyn-ctl` | `qnx/` | [Built with QNX SDP 8.0 and exercised on x86_64 QEMU](../../docs/qnx/QNX_VALIDATION.md) |
 | Tests (dependency-free harness; cross-compilable) | `tests/` | |
 | Illustrative demo timing config | `config/demo_intersection.conf` | |
 

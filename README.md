@@ -7,25 +7,36 @@ TAZYN is an early-stage smart-city platform. This repository holds the first pro
 advisory) optimizer, a reproducible simulation environment and the **TAZYN Command** operations dashboard.
 The controller is built to run on **QNX 8.0** (TAZYN Edge) and to be fully testable on any development host.
 
-> **Research prototype.** Everything shown is simulated. TAZYN is not certified and must **never** be connected
+> **Research prototype.** Traffic and road closures are simulated. A physical USB model can mirror one junction. TAZYN is not certified and must **never** be connected
 > to public traffic-signal equipment. Passing tests are not certification; QNX does not make an application safe by itself.
 
 **Hackathon entry:** *TAZYN Flow — Real-Time Adaptive Traffic Intelligence Powered by QNX* (QNX Global Hackathon,
 Automotive & Mobility). Status: [docs/hackathon/SUBMISSION_CHECKLIST.md](docs/hackathon/SUBMISSION_CHECKLIST.md).
 
-## Current status (2026-12-06)
+## Explore Taza
+
+Open the [Command guide](docs/product/COMMAND.md) to start the dashboard, inspect an ambulance recording, run a new Taza simulation, configure local AI or test a detour. The operator, city official, planner and engineer see the same city from different starting points. All four views use simulated data.
+
+### Watch one crossing respond
+
+In **Live map → Briefing → RN29 · Live demo**, follow one simulated ambulance through Taza. The city asks for priority. Five controllers run in a QNX 8.0 virtual machine. Each controller decides its own lights. The [tabletop model](docs/hackathon/TABLETOP_ESP32.md#one-rn29-model-demonstration) shows the RN29 light changes and moves a barrier for a confirmed simulated closure. [See the December 15 run](docs/qnx/evidence/2026-12-15_tabletop/README.md), including the monitor findings. The QNX lab and ESP32 are optional for host development.
+
+For planning, try **Roads → Morning traffic test**. Change the share of drivers using a possible shortcut and check the wait at its far end. The [paired model](docs/product/ROAD_EXPERIMENT.md) uses the same departures on both routes. Ask AI can explain a recorded incident using a local model. Route changes require human approval.
+
+## Current status (2026-12-15)
 
 | Capability | Status |
 |---|---|
 | Portable C++20 controller: FSM, validated transitions, watchdog fallback, emergency priority, audit trail | ✅ built and tested on host (clang 22 / Windows; GCC / Ubuntu 24.04 in Docker) |
-| Safety invariants: unit, randomized adversarial property tests, independent Python monitor | ✅ host — 38 C++ test cases; 59/59 scenario safety properties pass |
-| QNX front-end: SCHED_FIFO periodic loop, native message passing, network gateway, CLI | ✅ built with qcc (QNX SDP 8.0) and run on the QNX 8.0 QEMU quick-start target (virtual, KVM): 38/38 tests, SCHED_FIFO, native IPC, 0 deadline misses in 60 s, TCP gateway, live dashboard — [evidence](docs/qnx/QNX_VALIDATION.md). Not hardware timing; not certified |
+| Safety invariants and independent monitors | Host checks and virtual target tests are recorded separately in [QNX validation](docs/qnx/QNX_VALIDATION.md) |
+| QNX 8.0 front-end, native IPC and gateway | [Virtual target verification](docs/qnx/QNX_VALIDATION.md#december-13-regression-run) passed 39/39 controller tests. The five-junction run recorded 87 wake-up budget misses in 26,982 samples and one 0.78 s simulation stall. |
 | Deterministic simulator + six scenarios (balanced, unequal, congestion, emergency, comm failure, invalid AI) | ✅ host |
 | Optimizer: fixed-time baseline + explainable queue-weighted strategy | ✅ host — modeled results in [BENCHMARK_BASELINE](docs/research/BENCHMARK_BASELINE.md) |
 | City API (FastAPI) + TAZYN Command dashboard (React) with live telemetry, fault injection, benchmarks | ✅ host |
-| Hackathon: QNX execution evidence, demo video, public repository | QNX evidence ✅ (E1–E9) · demo video ⏳ · public repository ⏳ (needs maintainer approval) — see checklist |
+| Taza city simulation and AI analysis | [Emergency response](docs/architecture/EMERGENCY.md), [local inference and forecast results](docs/architecture/INTELLIGENCE.md). Cloud interruptions tested with mock providers. |
+| Hackathon submission | [Local release procedure](docs/hackathon/RELEASE.md) and private rehearsal available. Publication, licensing review and submission remain open in the [checklist](docs/hackathon/SUBMISSION_CHECKLIST.md). |
 
-Full verification record: [docs/development/QUALITY_STATUS.md](docs/development/QUALITY_STATUS.md).
+Earlier verification record in [docs/development/QUALITY_STATUS.md](docs/development/QUALITY_STATUS.md).
 
 ## Architecture at a glance
 
@@ -35,6 +46,8 @@ flowchart LR
     SIM["Simulator<br/>packages/simulation-core"]
     OPT["Optimizer<br/>services/traffic-optimizer"]
     UI["TAZYN Command<br/>apps/command-center"]
+    CITY["Taza SUMO simulation<br/>packages/city-twin"]
+    AI["Cloud or local analysis<br/>isolated host comparisons"]
   end
   subgraph Deterministic["Deterministic controller (authoritative)"]
     CORE["Controller core C++20<br/>edge/qnx-controller"]
@@ -47,6 +60,10 @@ flowchart LR
   CORE -->|"ACK / STATE / EVT"| ORCH
   CORE -->|aspects| FIELD
   ORCH --> API["City API<br/>services/city-api"]
+  CITY <-->|"wire v1 via bridge"| CORE
+  CITY -->|"city and incident history"| API
+  API -->|"operator-approved simulated detours"| CITY
+  API <-->|"evidence and explanations"| AI
   API -->|WebSocket| UI
 ```
 

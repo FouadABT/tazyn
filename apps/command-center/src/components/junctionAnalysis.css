@@ -1,0 +1,50 @@
+.assistant .prompt.ai-road {
+  background: #f5f2ff;
+  color: #53279d;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-weight: 750;
+}
+.assistant .prompt.ai-road span {
+  flex: 1;
+  text-align: left;
+}
+.assistant .prompt.ai-road small {
+  display: block;
+  font-weight: 560;
+  color: #64578b;
+  margin-top: 3px;
+}
+.assistant .junction-analysis {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  margin-bottom: 14px;
+  background: #f0f8f5;
+  border: 1px solid #d0e8df;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.assistant .junction-analysis h3 {
+  font-size: 21px;
+  letter-spacing: -0.025em;
+}
+.assistant .junction-analysis ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 6px 0;
+  list-style: none;
+}
+.assistant .junction-analysis li {
+  background: white;
+  border: 1px solid #d0e8df;
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: #364f49;
+  font-size: 12px;
+}

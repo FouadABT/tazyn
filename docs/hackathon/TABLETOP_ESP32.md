@@ -1,8 +1,9 @@
 # Table-top crossroad with the ESP32 starter kit
 
-**Status 2026-12-09: built and verified on the bench** (traffic lights + barrier servo; mirror of one Taza
-smart crossroad). Sensors, OLED and buzzer are **not** built yet (see *Not built yet*).
-Decision record: [ADR-0013](../decisions/ADR-0013-tabletop-esp32-mirror.md).
+**Bench evidence from 2026-12-09** (traffic lights + barrier servo, mirror of one Taza
+smart crossroad). The [December 15 QNX-backed exercise](../qnx/evidence/2026-12-15_tabletop/README.md)
+used the existing earlier firmware. Sequence acknowledgements have separate host tests.
+The [original design](../decisions/ADR-0013-tabletop-esp32-mirror.md) keeps the board display-only.
 
 ## What it is
 
@@ -22,8 +23,13 @@ decides, live, at real-time speed. A servo is the model of a road-closure barrie
 flowchart LR
   C["TAZYN controller<br/>(host build, or QNX 8.0 target via gateway)"] --> A["JunctionAgent + city run (PC)"]
   A -->|"displayed aspects in /api/city/state<br/>(loopback HTTP)"| B["tabletop bridge (PC)<br/>polls at 4 Hz"]
-  B -->|"USB serial: A seq ns ew"| E["ESP32: 6 LEDs + barrier servo"]
-  E -->|"S status / E refusals"| B
+  B -->|"A seq ns ew"| E["ESP32 LED model"]
+  U["Operator confirms closure in Incidents"] --> A
+  A -->|"Closure rows and affected trips"| B
+  B -->|"Opt-in B seq up or down"| S["ESP32 barrier servo"]
+  E -->|"S status and E refusals"| B
+  S -->|"Firmware setting and B sequence"| B
+  B -->|"USB heartbeat"| D["Devices view"]
 ```
 
 ## Safety rules
@@ -49,7 +55,9 @@ the controller again. A group may turn green only out of all red.
   with an `E` line; a refused aspect command drops the node to flashing red.
 - If the program stops (Ctrl-C from a tool, an exception), a `finally` leaves **both reds on**.
 - Input handling is bounded per loop, so the lamps are refreshed every 10 ms.
-- The barrier command (`B`) moves the servo only; it never changes an aspect.
+- The barrier command (`B`) moves only the model servo. It cannot affect the lamps or feed their watchdog.
+- The updated firmware parks the barrier up after 1.5 s without a fresh `B` command. The last sequence
+  remains reserved across that timeout. A replay cannot lower the barrier again.
 
 **Limits (stated, not hidden):**
 - **Sampled mirror.** The model can be up to about 0.25 s behind the city display; intervals on the model can
@@ -64,9 +72,9 @@ the controller again. A group may turn green only out of all red.
 | Direction | Line | Meaning |
 |---|---|---|
 | PC → ESP32 | `A <seq> <ns> <ew>` | aspects `G`, `Y`, `R` or `F` (flash red); `seq` strictly increasing (the bridge uses wall-clock ms) |
-| PC → ESP32 | `B <seq> <up\|down>` | barrier position (operator's road-closure state, not a signal); no PC sender yet |
+| PC → ESP32 | `B <seq> <up\|down>` | model servo setting, separate sequence check, opt-in |
 | ESP32 → PC | `H tazyn-tabletop 1` | hello at boot |
-| ESP32 → PC | `S seq=<n> link=<ok\|lost> shown=<NS><EW> barrier=<up\|down> errors=<n>` | status every 500 ms |
+| ESP32 → PC | `S seq=<n> link=<ok\|lost> shown=<NS><EW> barrier=<up\|down> errors=<n> bseq=<n\|None>` | status every 500 ms, `bseq` is the most recent fresh barrier command |
 | ESP32 → PC | `E <reason>` | refused command |
 
 ## Wiring (ESP32 DevKit, 30 pins, 3.3 V logic)
@@ -85,13 +93,79 @@ common GND.
 ## How to run
 
 ```bash
-# once: put the firmware on the board (MicroPython 1.29.0 already flashed)
-cd edge/tabletop-esp32/firmware && uvx mpremote connect COM4 cp ../src/tazyn_tabletop/node_logic.py :tabletop_logic.py + cp main.py :main.py + reset
+# From the repository root, for a board already running MicroPython
+uvx mpremote connect COM4 cp edge/tabletop-esp32/src/tazyn_tabletop/node_logic.py :tabletop_logic.py + cp edge/tabletop-esp32/firmware/main.py :main.py + reset
 # bench check (no city needed): writes artifacts/tabletop/hil-<time>.log
 uv run python edge/tabletop-esp32/tools/hil_check.py --port COM4
 # live: start a city run at x1 with TAZYN controllers (dashboard or API), then
-uv run python -m tazyn_tabletop --port COM4 --junction junction:mohammed-v-bir-anzaren [--log artifacts/tabletop/bridge.jsonl]
+uv run python -m tazyn_tabletop --port COM4 --verify-node --junction junction:mohammed-v-bir-anzaren
 ```
+
+## One RN29 model demonstration
+
+Use a clear tabletop and the verified ESP32 port. The Windows example assumes the existing loopback
+API on port 18004, a running Taza simulation at 1× and a free external device slot. The ordinary API
+defaults to port 8000. Only enable the servo on a model wired for it.
+
+```powershell
+New-Item -ItemType Directory -Force artifacts/tabletop
+.\.venv\Scripts\python.exe -m tazyn_tabletop --api http://127.0.0.1:18004 --port COM4 --junction junction:rn29-anoual --barrier --log artifacts/tabletop/rn29.jsonl
+```
+
+1. Check **Devices** for the RN29 external board and controller platform. Both barrier modes require a
+   recognized greeting or status within four seconds on each connection before sending any serial command.
+   For LEDs alone use `--verify-node` to enable the same check. This identifies a protocol, without authentication.
+2. Dispatch a simulated ambulance through **RN29 × Rue Anoual** from **West**. Open its incident and
+   choose **Rue Anoual · 104390873** before the ambulance enters the segment. The list also includes
+   the Arabic street name. The current road drops out of the selector, so select an upcoming road.
+3. With operator credentials use **Confirm closure**. A report alone leaves the barrier up. Inspect the
+   commanded and board-reported settings in Devices. Route changes still require a separate operator approval.
+4. Use **Reopen** on the closure and check that the board reports up before stopping with Ctrl+C.
+
+`--barrier` reads the same lightweight city frame as the LED mirror. Each confirmed closure lists
+affected **ambulance IDs**. The bridge matches active trips targeting the selected junction and retains
+those closed edges across a detour or arrival until reopened within this run. Start before the closure
+so the bridge can observe the match. Alternatively use `--barrier-edge=104390873` to bind one directed
+edge regardless of affected trips. Neither mode issues a city command. Bad or unavailable closure data,
+stale frames, flashing-red fallback and shutdown request the neutral up position. Parking says nothing
+about whether a road reopened.
+
+The December 9 firmware accepts `B` and reports its setting. It lacks `bseq` and the independent servo
+timeout, so a powered board can retain its last setting after an unexpected disconnect. Update both
+firmware files above for those features. With either version, there is no physical angle sensor.
+
+The JSONL log stores `kind=command` with run, junction, city time, controller platform, sampling reason
+and requested settings. `kind=node` stores the serial status. A non-null `barrier.ack_seq` requires a
+recent matching command sequence, setting and a live firmware link. The optional USB heartbeat field
+`barrier` carries `run_id`, `command`, `state`, `edge`, `reported` and `ack_seq`. Devices hides stale or
+other-run barrier readings and derives `controller_platform` from the city independently. To document a
+QNX-backed demonstration, retain matching target logs, bridge records and footage of the model.
+
+With either barrier option, the bridge posts a device heartbeat at most once every 0.4 s.
+LED-only runs keep a 1 s interval. Each heartbeat requires a fresh, unused serial status.
+During a gap in board reports, the bridge sends no replacement readings.
+
+### Repeat the timed exercise
+
+With five adaptive QNX signals, the bridge already running with `--barrier`, a clear model and the
+operator credential in the local API client's environment, run the following from the repository root.
+Use a new output file for each take. Run this once per trip. The flag authorizes a simulated dispatch,
+closure and reopening. It never accepts a detour.
+
+```sh
+python edge/qnx-tests/record_tabletop.py --port 18004 --run-model-drill --out artifacts/tabletop/rn29-take1.jsonl
+```
+
+After a fresh start, wait for the five **Adaptive** reports. The 120-second detector window builds
+confidence as observations arrive. At the default settings, the first eligible readings appear after
+about 76 simulated seconds. A fresh run can show fallback and withheld proposals during this period.
+Check for separate link or timing alerts before starting the camera.
+
+The drill checks for a live model reporting up, dispatches from the west, and checks that Rue Anoual
+is still ahead. It requests a closure for about 12 seconds, then requests reopening even on an
+observation error. Verify the **open** road and **up** report afterward. If the API drops during
+reopening, check Incidents after reconnection and reopen the simulated approach if still closed.
+Keep the model in view and keep the operator credential out of footage.
 
 ## Other boards (ADR-0014)
 
@@ -115,12 +189,12 @@ certification.
 - **Not built:** the sensor path back into the optimizer: IR obstacle detector, demand knob, "fail detector"
   button. When built, it is a new untrusted input to the optimizer and needs its own threat-model entry and
   safety review.
-- **Not built:** the OLED status screen, the buzzer, and a PC sender for the barrier (the dashboard's
-  "close street" button comes with the incidents work).
+- The OLED status screen and buzzer remain unimplemented.
 
 ## Video shot (≈ 15 s, only what exists)
 
 1. The dashboard map is zoomed on the crossroad, showing its four signal heads and stop lines. The table-top
    LEDs change with them, and the bridge line shows `decided by TAZYN controller (<platform>)`.
-2. Pull the USB cable: the model flashes red by itself.
-3. Plug it back: the model shows all red, then follows again.
+2. Show a confirmed closure of Rue Anoual and the model barrier moving down. Keep both in the same shot.
+3. Wait for the road to reopen and show the model returning up. Film the movement directly. USB can
+   supply the entire board's power, so unplugging it may simply turn the kit off.

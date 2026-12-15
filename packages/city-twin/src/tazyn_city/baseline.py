@@ -1,6 +1,6 @@
 """Headless baseline run of the whole city (no TAZYN control), summarised per hour.
 
-All numbers are MODELED: real street network, assumed demand, SUMO's default driver model.
+All numbers are MODELED: real street network, assumed demand, slope-aware KraussPS for Taza.
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from .demand import VTYPES_FILE
+from .network import driving_network
 from .sumo_env import binary, run_logged
 
 
@@ -17,7 +18,7 @@ def run_baseline(net: Path, routes: list[Path], out_dir: Path, begin_s: int, end
     run_logged(
         [
             binary("sumo"),
-            "-n", str(net),
+            *driving_network(net),
             "-r", ",".join(str(r) for r in routes),
             "-a", str(out_dir / VTYPES_FILE),
             "-b", str(begin_s),

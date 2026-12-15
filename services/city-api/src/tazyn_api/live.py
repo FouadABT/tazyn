@@ -50,7 +50,11 @@ class LiveSession:
             client = await asyncio.to_thread(open_qnx_gateway, gateway)
         else:
             client = await asyncio.to_thread(open_host_controller, cfg)
-        self.runner = Runner(scenario, strategy, client, cfg)
+        try:
+            self.runner = await asyncio.to_thread(Runner, scenario, strategy, client, cfg)
+        except BaseException:
+            await asyncio.to_thread(client.close)
+            raise
         # A realtime controller clock cannot be sped up: keep the simulator at wall-clock pace.
         self.speed = 1.0 if self.runner.realtime else speed
         self.paused = False
@@ -59,6 +63,7 @@ class LiveSession:
         self.task = asyncio.create_task(self._loop())
 
     async def stop(self) -> None:
+        previous = self.latest is not None or self.runner is not None
         if self.task:
             self.task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -67,6 +72,11 @@ class LiveSession:
         if self.runner:
             await asyncio.to_thread(self.runner.controller.close)
         self.runner = None
+        self.latest = None
+        self.finished = False
+        if previous:
+            # Explicitly invalidate the old run for dashboards that stay connected.
+            self._broadcast({"stopped": True})
 
     async def _loop(self) -> None:
         assert self.runner is not None
@@ -81,6 +91,11 @@ class LiveSession:
                 frame["session"] = {"speed": self.speed, "paused": self.paused, "finished": False}
                 self.latest = frame
                 self._broadcast(frame)
+                if r.lost:
+                    # Keep the failed observation visible without claiming an incomplete run finished.
+                    self.runner = None
+                    await asyncio.to_thread(r.controller.close)
+                    return
                 await asyncio.sleep(r.scenario.step_ms / 1000.0 / max(self.speed, 0.1))
             self.finished = True
             if self.latest:
@@ -92,7 +107,9 @@ class LiveSession:
         except Exception:  # pragma: no cover - surfaced to UI as an error frame
             log.exception("live session crashed")
             err = {"error": "live session stopped unexpectedly; see API logs", "t_ms": r.t_ms}
-            self.latest = {**(self.latest or {}), **err}
+            r.lost = err["error"]
+            r.status = {"state": "LOST", "mode": "LOST"}
+            self.latest = {**r.frame(), **err}
             self._broadcast(self.latest)
 
     def _broadcast(self, frame: dict[str, Any]) -> None:
@@ -106,7 +123,7 @@ class LiveSession:
         if kind not in INJECTIONS:
             raise ValueError(f"unknown injection {kind!r}")
         r = self.runner
-        if r is None:
+        if r is None or r.lost is not None:
             raise RuntimeError("no live session")
         async with self.lock:
             t = r.t_ms
@@ -122,6 +139,7 @@ class LiveSession:
                 await asyncio.to_thread(r.inject_invalid, str(params.get("invalid_kind", "green_too_short")), t)
             elif kind == "emergency":
                 await asyncio.to_thread(r.request_emergency, str(params.get("group", "EW")), 60000, t, t + 25000)
+                return {"injected": kind, "queued": True, "t_ms": t, "last_decision": None}
             elif kind == "controller_fault":
                 resp = await asyncio.to_thread(r.controller.inject_fault, "operator_demo")
                 r._absorb(resp.events, resp.terminal)

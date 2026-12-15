@@ -22,15 +22,27 @@ WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
 COPY packages packages
 COPY edge/protocol-adapters edge/protocol-adapters
+COPY edge/tabletop-esp32 edge/tabletop-esp32
 COPY edge/qnx-controller/config edge/qnx-controller/config
 COPY services services
 COPY simulations simulations
-RUN uv sync --all-packages --frozen --no-dev
+COPY apps/command-center/public/taza/terrain.bin apps/command-center/public/taza/terrain.json apps/command-center/public/taza/
+RUN uv sync --all-packages --frozen --no-dev \
+ && install -d -o tazyn -g tazyn -m 750 /app/artifacts
+# The SUMO wheel links these libraries even for the headless CLI tools.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libatomic1 libexpat1 libgl1 libx11-6 libxext6 libxrender1 \
+ && rm -rf /var/lib/apt/lists/*
+# Ship only the reviewed recording used by the read-only replay endpoint.
+COPY docs/qnx/evidence/2026-12-11_qnx-e11/E11c_ambulance_samples.jsonl docs/qnx/evidence/2026-12-11_qnx-e11/
 COPY --from=controller /src/build/host/tazyn-controller-host /usr/local/bin/tazyn-controller-host
 ENV TAZYN_REPO_ROOT=/app \
     TAZYN_CONTROLLER_BIN=/usr/local/bin/tazyn-controller-host \
     PATH="/app/.venv/bin:${PATH}"
 USER tazyn
+RUN test -w /app/artifacts \
+ && sumo --version && netconvert --version && duarouter --version \
+ && python -c "from tazyn_api.replay import replay_data; replay_data()"
 EXPOSE 8000
 # Binds 0.0.0.0 INSIDE the container only; compose publishes it on 127.0.0.1.
 CMD ["python", "-m", "tazyn_api", "--host", "0.0.0.0", "--port", "8000"]

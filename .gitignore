@@ -62,6 +62,9 @@ simulations/**/*.parquet
 simulations/**/out/
 *.sumocfg.out
 
+# Private phone takes dropped in the project root for local demo editing
+/PXL_*.mp4
+
 # ---- editors / OS -------------------------------------------------------------
 .vscode/*
 !.vscode/extensions.json

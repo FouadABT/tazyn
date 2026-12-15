@@ -73,9 +73,11 @@ function Head({ group, aspect }: { group: string; aspect: string | undefined }) 
   );
 }
 
-function SignalCard({ d, onChange }: { d: SignalDevice; onChange: () => void }) {
+export function SignalCard({ d, onChange }: { d: SignalDevice; onChange: () => void }) {
   const act = (on: boolean, cut = false) => void cityApi.simulateDevice(d.id, on, cut).then(onChange, onChange);
   const shown = d.mode === "none" || (d.mode === "external" && !d.connected) ? "" : d.shown;
+  const barrier = d.connected && d.transport === "usb-serial" ? d.barrier : undefined;
+  const acknowledged = barrier?.ack_seq != null && barrier.command === barrier.reported && d.link === "ok";
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -86,6 +88,11 @@ function SignalCard({ d, onChange }: { d: SignalDevice; onChange: () => void }) 
         {d.mode === "none"
           ? "No microsystem linked to this crossroad."
           : `${HARDWARE[d.hardware] ?? d.hardware} · ${TRANSPORT[d.transport] ?? d.transport}`}
+        {d.controller_platform && (
+          <span className="ml-2 font-semibold text-sky-300">
+            {d.controller_platform === "qnx" ? "QNX controller" : "Host controller"}
+          </span>
+        )}
       </p>
       {d.conflict && d.connected ? (
         <p role="alert" className="rounded-md border border-red-500/50 bg-red-500/15 px-2 py-1.5 text-xs text-red-200">
@@ -96,6 +103,26 @@ function SignalCard({ d, onChange }: { d: SignalDevice; onChange: () => void }) 
           <Head group="NS" aspect={shown[0]} />
           <Head group="EW" aspect={shown[1]} />
         </div>
+      )}
+      {barrier && (
+        <section aria-label="Model barrier" className="rounded-lg border border-slate-700 bg-slate-950/50 p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <strong className="text-slate-100">Model barrier</strong>
+            <Pill tone={barrier.state === "closed" ? "warn" : "muted"}>
+              {barrier.state === "closed" ? "Confirmed closure" :
+                barrier.state === "parked" ? "Parked · feed unavailable" : "No matching closure"}
+            </Pill>
+          </div>
+          {barrier.edge && <p className="mt-1 break-all text-slate-400">Road segment {barrier.edge}</p>}
+          <dl className="my-2 grid grid-cols-2 gap-2 text-slate-400">
+            <div><dt>Requested</dt><dd className="text-base font-semibold capitalize text-slate-100">{barrier.command}</dd></div>
+            <div><dt>Board reports</dt><dd className="text-base font-semibold capitalize text-slate-100">{barrier.reported || "Unknown"}</dd></div>
+          </dl>
+          <p className={acknowledged ? "text-emerald-300" : "text-amber-300"}>
+            {acknowledged ? "Firmware acknowledged this command" : "Command acknowledgement unavailable"}
+          </p>
+          <p className="mt-1 text-slate-400">The servo has no position sensor.</p>
+        </section>
       )}
       <p className="min-h-8 text-[11px] leading-4 text-slate-500">
         {d.mode === "simulated" && d.link_cut && "Cable cut: the device hears nothing, so it flashes red by itself (its own watchdog)."}
@@ -384,7 +411,7 @@ export function Devices() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [net, state?.cameras.length]);
 
-  if (error && !state) return <p role="alert" className="text-sm text-red-300">Could not load the devices: {error}</p>;
+  if (error) return <p role="alert" className="text-sm text-red-300">Device readings unavailable. Retrying…</p>;
   if (!state) return <p className="text-sm text-slate-400">Loading devices…</p>;
   const all = (kind: "signals" | "cameras", on: boolean) =>
     void Promise.all(
@@ -415,27 +442,28 @@ export function Devices() {
         </div>
       </div>
 
-      <FootageDemo />
-
       <div className="grid gap-4 2xl:grid-cols-2">
-        {state.signals.map((d, i) => {
-          const cam = state.cameras[i]!;
-          return (
+        {state.signals
+          .map((d, i) => ({ d, cam: state.cameras[i]! }))
+          .sort((a, b) => Number(b.d.mode === "external") - Number(a.d.mode === "external"))
+          .map(({ d, cam }) => (
             <Panel key={d.id} title={d.name}>
               <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_auto]">
                 <SignalCard d={d} onChange={refresh} />
                 <CameraCard cam={cam} streets={nearby.get(cam.id) ?? []} onChange={refresh} />
               </div>
             </Panel>
-          );
-        })}
+          ))}
       </div>
+
+      <FootageDemo />
 
       <Panel title="Connect a real device">
         <div className="grid gap-4 text-xs text-slate-300 lg:grid-cols-3">
           <div>
             <p className="mb-1 font-semibold text-slate-100">ESP32 by USB cable <Pill tone="ok">USB mirror tested on a real board (9 Dec)</Pill></p>
-            <pre className="overflow-x-auto rounded-md bg-black/50 p-2 font-mono text-[11px] text-slate-300">uv run python -m tazyn_tabletop --port COM4 \{"\n"}  --junction junction:mohammed-v-bir-anzaren</pre>
+            <pre className="overflow-x-auto rounded-md bg-black/50 p-2 font-mono text-[11px] text-slate-300">uv run python -m tazyn_tabletop --port COM4 --verify-node --junction junction:rn29-anoual</pre>
+            <p>Add <code>--barrier</code> for a wired model servo. Confirm a road closure in Incidents to lower it for an affected ambulance.</p>
           </div>
           <div>
             <p className="mb-1 font-semibold text-slate-100">Raspberry Pi or any board with Python <Pill tone="warn">GPIO not yet run on hardware</Pill></p>

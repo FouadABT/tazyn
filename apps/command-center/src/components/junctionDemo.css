@@ -1,0 +1,115 @@
+.jd {
+  padding-bottom: 15px;
+}
+.jd .jd-top {
+  background: linear-gradient(135deg, #0a4846, #092e36);
+  padding: 15px;
+  display: grid;
+  gap: 6px;
+  border-radius: 14px;
+  color: white;
+}
+.jd .jd-top h2 {
+  font-size: 18px;
+  line-height: 1.28;
+}
+.jd .jd-top small,
+.jd .jd-top .ob-eyebrow {
+  color: #a5e9da;
+}
+.jd .jd-top span {
+  color: #e0f7f7;
+  font-size: 12px;
+}
+.jd-lamps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.jd-lamps div {
+  border: 1px solid #ffffff2a;
+  border-radius: 9px;
+  padding: 9px;
+}
+.jd-lamps strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: capitalize;
+  font-size: 15px;
+}
+.jd-lamps i {
+  width: 12px;
+  height: 12px;
+  background: #a6b6b6;
+  border-radius: 50%;
+}
+.jd-lamps .jd-G {
+  background: #62edab;
+  box-shadow: 0 0 10px #68ffb966;
+}
+.jd-lamps .jd-Y {
+  background: #ffcd4a;
+  box-shadow: 0 0 10px #ffcd4a66;
+}
+.jd-lamps .jd-R {
+  background: #ff6860;
+  box-shadow: 0 0 10px #ff686066;
+}
+.jd .jd-board,
+.jd .jd-record,
+.jd .jd-closure[open] {
+  display: grid;
+  gap: 5px;
+}
+.jd-board,
+.jd-closure {
+  padding: 12px;
+  border: 1px solid #dbe6e4;
+  background: #f7fbf9;
+  border-radius: 11px;
+}
+.jd-closure summary {
+  cursor: pointer;
+}
+.jd-closure input {
+  padding: 7px;
+  border: 1px solid #c4d3d5;
+  border-radius: 7px;
+  min-width: 0;
+  width: 100%;
+  background: white;
+}
+.jd .jd-board .ob-line span {
+  font-size: 12px;
+  color: #167061;
+}
+.jd button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.jd [role="alert"] {
+  color: #a03630;
+}
+.live-map .jd-open {
+  margin: 0 14px 9px;
+  width: calc(100% - 28px);
+  padding: 7px 10px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  color: #07584d;
+  font-size: 12px;
+  font-weight: 750;
+  border: 1px solid #c3e1d8;
+  border-radius: 9px;
+  background: #edfaf6;
+}
+.live-map .jd-open:hover {
+  background: #d5f1e8;
+}
+.live-map .jd-open svg.lucide {
+  width: 15px;
+  height: 15px;
+}

@@ -61,6 +61,7 @@ Component overview:
 | FM-25 | Reply exceeds 64 KiB (many buffered events) | Size check while copying, with room reserved for the terminal line | Terminal line always sent; excess `EVT` lines replaced by `EVT ... type=EVENTS_TRUNCATED count=<n>` (those events are lost) | None (not run) |
 | FM-26 | `QUIT` received from any local client | `CommandProcessor` sets `quit_` | Process exits. Any local process can send it (T-06) | None. `on_target.sh` uses `QUIT` for shutdown |
 | FM-27 | Process crash | None (no external supervisor or hardware watchdog) | Outputs undefined in a real system; in this project no outputs exist | None |
+| FM-28 | Control thread and message thread give the controller times out of order (clock read before the lock; seen once on the 5-controller QEMU target, 2026-12-11) | Controller detects `now < last_eval` | Latches `clock_regression` → fault all red (fail-safe). Fixed: both threads read the time inside the lock | On target only (E11 runs on the fixed build); no host test (QNX threading) |
 
 ## 3. QNX gateway (`tazyn-gateway`)
 
@@ -72,6 +73,8 @@ Component overview:
 | FM-33 | Over-long or malformed line, or no newline | `wire::parse()` on every line; buffer > 1024 bytes | `ERR v=1 code=PARSE detail=<reason>` answered by the gateway, line not forwarded; client dropped when no newline in sight | None for the gateway; parser limits tested in `wire.rejects_malformed_lines` |
 | FM-34 | Idle or slow client holds the single slot | None (no timeout) | Other clients cannot connect; controller falls back when optimizer input stops | None |
 | FM-35 | `QUIT` sent with leading whitespace or as a prefix (`QUITX`) | Verb compared after `wire::parse()` | `" QUIT v=1"` → `BYE v=1`, session closed, not forwarded; `QUITX v=1` is forwarded as an ordinary line and answered `ERR code=UNKNOWN_VERB` by the controller (T-05, fixed in source) | None (gateway not compiled or run; parser behaviour tested on host in `wire.*`) |
+| FM-36 | Client vanishes without closing (network cut) | `poll()` idle timeout 15 s | Client dropped, gateway accepts the next connection; controller unaffected | E11b on target |
+| FM-37 | Client resets the connection before a reply | `SIGPIPE` ignored, `send()` fails | Client dropped, gateway keeps running | None (review E11 finding 3) |
 
 ## 4. Host front-end (`tazyn-controller-host`)
 
@@ -118,6 +121,10 @@ Component overview:
 | FM-81 | Declared property silently not evaluated | Integration test compares declared vs evaluated sets | Test failure | `tests/integration/test_scenarios.py::test_scenario_safety_properties` |
 | FM-82 | Monitor and controller share a wrong assumption | Independent implementations (C++ trace checker, Python monitor) | A shared specification error would pass both | None (inherent) |
 | FM-83 | Controller binary missing | `host_controller_binary()` raises | Tests report `BLOCKED (environment)` via `pytest.skip`, never pass | `tests/conftest.py` |
+| FM-84 | City link to a QNX controller lost (E11) | Reply timeout 0.5 s, `ERR`, frozen clock | All red (fail-safe cut recorded with its cause), background reconnect; display resumes at the controller's next all red | `test_lost_link_reconnects_and_display_resumes_at_the_controllers_clearance`, `test_a_failed_resume_never_leaves_the_crossroad_lost_for_good`; E11b on target |
+| FM-85 | Controller audit events dropped or truncated | STATE `dropped=` rises, `EVENTS_TRUNCATED` event | `INV-7 audit trail incomplete` violation | `test_dropped_or_truncated_audit_events_are_explicit_violations` |
+| FM-86 | Controller fault output `RF` shown in a non-fault state | Agent checks state `FAULT_ALL_RED` | Rejected, all red, display violation | `test_fault_output_outside_the_fault_state_is_a_violation_not_a_failsafe_cut` |
+| FM-87 | Emergency request evaluated at an already-displayed instant (simulation clock) | Display monitor (yellow one step short) | Requests queued and sent right after the step's TICK, state re-read before display | `test_ambulance_gets_preemption_decided_by_the_controller_and_nothing_unsafe_is_shown` |
 
 ## 9. City API (`tazyn_api`)
 

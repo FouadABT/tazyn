@@ -1,0 +1,113 @@
+{
+  "run": {
+    "city": "taza",
+    "start_hour": 8,
+    "hours": 3,
+    "signals": "tazyn",
+    "strategy": "queue-weighted",
+    "realtime": true
+  },
+  "run_id": "run:aab6b0eea5da4026acbe5859ab0d2ad0",
+  "status": "error",
+  "error": "RuntimeError: SUMO fell 6.7 s behind real time with realtime (QNX) controllers; run stopped because displayed yellow and all-red durations would no longer match the controllers'",
+  "clock": "08:00:39",
+  "stalls": 4,
+  "max_lag_before_abort": 2.26,
+  "signals": [
+    {
+      "id": "junction:mohammed-v-bir-anzaren",
+      "platform": "qnx",
+      "mode": "LOST",
+      "lost": "TimeoutError: timed out",
+      "monitor": {
+        "checks": 155,
+        "violations": 1,
+        "controller_violations": 0,
+        "display_checks": 156,
+        "display_violations": 1,
+        "failsafe_cuts": 0,
+        "last_violation": {
+          "t_ms": 38000,
+          "invariant": "INV-2 displayed yellow too short",
+          "detail": "NS 1750 ms"
+        }
+      }
+    },
+    {
+      "id": "junction:ibn-khaldoun-11-janvier",
+      "platform": "qnx",
+      "mode": "FIXED_TIME",
+      "lost": null,
+      "monitor": {
+        "checks": 156,
+        "violations": 2,
+        "controller_violations": 0,
+        "display_checks": 156,
+        "display_violations": 2,
+        "failsafe_cuts": 0,
+        "last_violation": {
+          "t_ms": 39000,
+          "invariant": "INV-2 displayed all-red clearance too short",
+          "detail": "1000 ms before EW green"
+        }
+      }
+    },
+    {
+      "id": "junction:sidi-mohamed-el-wahda",
+      "platform": "qnx",
+      "mode": "FIXED_TIME",
+      "lost": null,
+      "monitor": {
+        "checks": 156,
+        "violations": 3,
+        "controller_violations": 1,
+        "display_checks": 156,
+        "display_violations": 2,
+        "failsafe_cuts": 0,
+        "last_violation": {
+          "t_ms": 39000,
+          "invariant": "INV-2 displayed all-red clearance too short",
+          "detail": "1000 ms before EW green"
+        }
+      }
+    },
+    {
+      "id": "junction:rn29-anoual",
+      "platform": "qnx",
+      "mode": "FIXED_TIME",
+      "lost": null,
+      "monitor": {
+        "checks": 156,
+        "violations": 2,
+        "controller_violations": 0,
+        "display_checks": 156,
+        "display_violations": 2,
+        "failsafe_cuts": 0,
+        "last_violation": {
+          "t_ms": 39000,
+          "invariant": "INV-2 displayed all-red clearance too short",
+          "detail": "1000 ms before EW green"
+        }
+      }
+    },
+    {
+      "id": "junction:sidi-mohamed-north",
+      "platform": "qnx",
+      "mode": "FIXED_TIME",
+      "lost": null,
+      "monitor": {
+        "checks": 156,
+        "violations": 3,
+        "controller_violations": 1,
+        "display_checks": 156,
+        "display_violations": 2,
+        "failsafe_cuts": 0,
+        "last_violation": {
+          "t_ms": 39000,
+          "invariant": "INV-2 displayed all-red clearance too short",
+          "detail": "1000 ms before EW green"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "begin": {
+    "status": "fresh",
+    "observed_at": "2026-12-15T01:54:16.577228Z",
+    "age_s": 3,
+    "stale_after_s": 15,
+    "controllers": {
+      "junction:mohammed-v-bir-anzaren": {
+        "period_us": 50000,
+        "budget_us": 25000,
+        "samples": 348167,
+        "misses": 1091,
+        "late_min_us": 48,
+        "late_mean_us": 1327,
+        "late_max_us": 1197553,
+        "hist": [
+          0,
+          1,
+          19,
+          51624,
+          159504,
+          129069,
+          7950
+        ]
+      },
+      "junction:ibn-khaldoun-11-janvier": {
+        "period_us": 50000,
+        "budget_us": 25000,
+        "samples": 348154,
+        "misses": 1118,
+        "late_min_us": 48,
+        "late_mean_us": 1475,
+        "late_max_us": 728171,
+        "hist": [
+          0,
+          1,
+          116,
+          23958,
+          127257,
+          188646,
+          8176
+        ]
+      },
+      "junction:sidi-mohamed-el-wahda": {
+        "period_us": 50000,
+        "budget_us": 25000,
+        "samples": 348191,
+        "misses": 1141,
+        "late_min_us": 70,
+        "late_mean_us": 1415,
+        "late_max_us": 691511,
+        "hist": [
+          0,
+          0,
+          37,
+          50893,
+          114648,
+          174518,
+          8095
+        ]
+      },
+      "junction:rn29-anoual": {
+        "period_us": 50000,
+        "budget_us": 25000,
+        "samples": 348039,
+        "misses": 1107,
+        "late_min_us": 24,
+        "late_mean_us": 1347,
+        "late_max_us": 1236680,
+        "hist": [
+          0,
+          1,
+          22,
+          61577,
+          138270,
+          140386,
+          7783
+        ]
+      },
+      "junction:sidi-mohamed-north": {
+        "period_us": 50000,
+        "budget_us": 25000,
+        "samples": 348133,
+        "misses": 1130,
+        "late_min_us": 61,
+        "late_mean_us": 1454,
+        "late_max_us": 717385,
+        "hist": [
+          0,
+          0,
+          17,
+          22433,
+          143571,
+          173903,
+          8209
+        ]
+      }
+    }
+  },
+  "end": {
+    "status": "fresh",
+    "observed_at": "2026-12-15T01:58:17.728706Z",
+    "age_s": 3,
+    "stale_after_s": 15,
+    "controllers": {
+      "junction:mohammed-v-bir-anzaren": {
+        "period_us": 50000,
+        "budget_us": 25000,
+        "samples": 352968,
+        "misses": 1132,
+        "late_min_us": 48,
+        "late_mean_us": 1330,
+        "late_max_us": 1197553,
+        "hist": [
+          0,
+          1,
+          20,
+          51986,
+          162405,
+          130507,
+          8049
+        ]
+      },
+      "junction:ibn-khaldoun-11-janvier": {
+        "period_us": 50000,
+        "budget_us": 25000,
+        "samples": 352957,
+        "misses": 1157,
+        "late_min_us": 27,
+        "late_mean_us": 1479,
+        "late_max_us": 728171,
+        "hist": [
+          0,
+          2,
+          116,
+          23965,
+          129211,
+          191377,
+          8286
+        ]
+      },
+      "junction:sidi-mohamed-el-wahda": {
+        "period_us": 50000,
+        "budget_us": 25000,
+        "samples": 352995,
+        "misses": 1178,
+        "late_min_us": 70,
+        "late_mean_us": 1420,
+        "late_max_us": 691511,
+        "hist": [
+          0,
+          0,
+          37,
+          50911,
+          116898,
+          176950,
+          8199
+        ]
+      },
+      "junction:rn29-anoual": {
+        "period_us": 50000,
+        "budget_us": 25000,
+        "samples": 352836,
+        "misses": 1140,
+        "late_min_us": 24,
+        "late_mean_us": 1349,
+        "late_max_us": 1236680,
+        "hist": [
+          0,
+          2,
+          23,
+          62097,
+          141429,
+          141398,
+          7887
+        ]
+      },
+      "junction:sidi-mohamed-north": {
+        "period_us": 50000,
+        "budget_us": 25000,
+        "samples": 352931,
+        "misses": 1164,
+        "late_min_us": 61,
+        "late_mean_us": 1455,
+        "late_max_us": 717385,
+        "hist": [
+          0,
+          0,
+          17,
+          23133,
+          146368,
+          175096,
+          8317
+        ]
+      }
+    }
+  }
+}

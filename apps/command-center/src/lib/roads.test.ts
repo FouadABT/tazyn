@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Street } from "./city";
-import { indexStreets, lanesText, nearestStreet, offsetLine, smoothLine, streetStyle } from "./roads";
+import { centeredStreet, indexStreets, lanesText, nearestStreet, offsetLine, smoothLine, streetStyle } from "./roads";
 
 const street = (over: Partial<Street>): Street => ({
   k: "residential",
@@ -15,6 +15,21 @@ const street = (over: Partial<Street>): Street => ({
 });
 
 describe("road helpers", () => {
+  it("centers pavement between the four SUMO lanes on Avenue Bir Anzaren", () => {
+    // Taza edge 310022348#8, rounded API shape and the four lane centers at its western end.
+    const raw = street({ l: [2, 2], p: [8199.7, 6111.2, 8111.6, 6113.9] });
+    const centered = centeredStreet(raw);
+    const lanes = [6105.94, 6109.14, 6112.34, 6115.53];
+    lanes.forEach((y, i) => expect(Math.abs(centered.p[3]! + (i - 1.5) * 3.2 - y)).toBeLessThan(0.1));
+    expect(raw.p[3]).toBe(6113.9);
+  });
+
+  it("offsets by the reverse width only and leaves one-way carriageways alone", () => {
+    expect(centeredStreet(street({ l: [1, 2] })).p).toEqual([0, 3.2, 100, 3.2]);
+    const oneWay = street({ l: [2, 0] });
+    expect(centeredStreet(oneWay)).toBe(oneWay);
+  });
+
   it("describes lane layouts the way they are signed in Morocco", () => {
     expect(lanesText(street({ l: [1, 1] }))).toBe("1 + 1 lanes (2 voies)");
     expect(lanesText(street({ l: [2, 2] }))).toBe("2 + 2 lanes (2×2 voies)");

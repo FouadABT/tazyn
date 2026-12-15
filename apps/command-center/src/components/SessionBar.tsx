@@ -26,6 +26,8 @@ export function SessionBar({ frame, link }: { frame: Frame | null; link: LinkSta
   };
 
   const paused = frame?.session?.paused ?? false;
+  const realtime = frame?.source?.clock === "realtime" && !frame?.session?.finished;
+  const actualSpeed = realtime ? 1 : speed;
   return (
     <div className="flex flex-wrap items-end gap-3 border-b border-slate-800 bg-slate-950 px-4 py-2 text-sm">
       <label className="flex flex-col gap-0.5">
@@ -46,12 +48,13 @@ export function SessionBar({ frame, link }: { frame: Frame | null; link: LinkSta
         </select>
       </label>
       <label className="flex flex-col gap-0.5">
-        <span className="text-[11px] uppercase tracking-wide text-slate-500">Speed ×{speed}</span>
+        <span className="text-[11px] uppercase tracking-wide text-slate-500">Speed ×{actualSpeed}</span>
         <input
           type="range"
           min={1}
           max={20}
-          value={speed}
+          value={actualSpeed}
+          disabled={realtime}
           onChange={(e) => {
             const v = Number(e.target.value);
             setSpeed(v);
@@ -63,7 +66,7 @@ export function SessionBar({ frame, link }: { frame: Frame | null; link: LinkSta
       <button className="btn-primary" onClick={() => run(() => api.start(scenario, strategy, speed))}>
         Start
       </button>
-      <button className="btn" onClick={() => run(() => api.speed(speed, !paused))} disabled={!frame}>
+      <button className="btn" onClick={() => run(() => api.speed(actualSpeed, !paused))} disabled={!frame || realtime}>
         {paused ? "Resume" : "Pause"}
       </button>
       <button className="btn" onClick={() => run(() => api.stop())}>

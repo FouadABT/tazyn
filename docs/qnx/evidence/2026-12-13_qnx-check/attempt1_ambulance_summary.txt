@@ -1,0 +1,19 @@
+E11 ambulance - started 2026-12-13T03:27:34.601+00:00
+precondition: running, 1x, realtime (running) => PASS
+precondition: 5 crossroads {'qnx'} => PASS
+precondition: no crossroad lost => PASS
+POST /api/city/ambulance {"junction": "junction:rn29-anoual"} -> {"queued": "ambulance", "junction": "junction:rn29-anoual", "approach": null}
+ambulance: {"id": "ambulance-1", "target": "junction:rn29-anoual", "approach": "W", "status": "driving", "x": 7751.5, "y": 4744.7, "requests": [{"junction": "junction:rn29-anoual", "group": "EW", "id": "ambulance-1-1", "state": "requested", "verdict": "ACCEPTED"}]}
+ambulance arrived (after None s) => FAIL
+the crossroad's controller ACCEPTED the request => PASS
+the request was cleared once the ambulance was past => FAIL
+controller reported preempt=EW => PASS
+junction:ibn-khaldoun-11-janvier: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, link losses +0, fallbacks +0) => PASS
+junction:mohammed-v-bir-anzaren: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, link losses +0, fallbacks +0) => PASS
+junction:rn29-anoual: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, link losses +0, fallbacks +0) => PASS
+junction:sidi-mohamed-el-wahda: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, link losses +0, fallbacks +0) => PASS
+junction:sidi-mohamed-north: new controller-rule violations=0 display violations=0 (fail-safe cuts=0, link losses +0, fallbacks +0) => PASS
+displayed conflicting pairs=0 => PASS
+missed API polls=0 => PASS
+city stats: {"realtime_stalls": 0, "realtime_max_lag_s": 0.0}
+RESULT e11_ambulance=FAIL

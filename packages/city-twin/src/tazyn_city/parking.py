@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import json
 import math
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import sumolib
+import traci
+import traci.constants as tc
 
 from .config import CityConfig
 from .fileio import write_if_changed
@@ -28,6 +31,31 @@ class ParkingArea:
     x: float
     y: float
     serves: str  # destination kind it serves, "" for a plain car park
+
+
+def parking_count_reader(areas: list[ParkingArea], *, realtime: bool) -> Callable[[], dict[str, int]]:
+    """Bind once per SUMO run, then read on the TraCI owner thread after each simulation step."""
+    parking = traci.parkingarea
+    # SUMO 1.29 uses this variable for parkingarea.getVehicleCount, including parked vehicles from prior steps.
+    count_var = tc.VAR_STOP_STARTING_VEHICLES_NUMBER
+    subscribed: set[str] = set()
+    if realtime:
+        for area in areas:
+            try:
+                parking.subscribe(area.id, (count_var,))
+            except traci.TraCIException:
+                continue  # Recoverable subscription rejection. Keep direct reads for this area.
+            subscribed.add(area.id)
+
+    def read() -> dict[str, int]:
+        results = parking.getAllSubscriptionResults() if subscribed else {}
+        counts = {}
+        for area in areas:
+            value = results.get(area.id, {}).get(count_var) if area.id in subscribed else None
+            counts[area.id] = parking.getVehicleCount(area.id) if value is None else value
+        return counts
+
+    return read
 
 
 def load_pois(cfg: CityConfig) -> list[dict]:

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Vehicle } from "./cars";
 import type { Sign } from "./signs";
+import type { IncidentFrame, PriorityRequest, TripDetail } from "./incidents";
 
 /** One street (both directions merged); see packages/city-twin/src/tazyn_city/geometry.py. */
 export interface Street {
@@ -98,10 +99,12 @@ export interface CityStats {
   demand_this_hour: number;
 }
 
-export interface CityFrame {
+export interface CityFrame extends Partial<IncidentFrame> {
   t_s: number;
   clock: string;
   vehicles: Vehicle[];
+  /** Signed SUMO slope in travel direction. Counts include vehicles on grades of at least 3%. */
+  terrain?: { model: "KraussPS"; uphill: number; downhill: number; slope_deg?: Record<string, number> };
   stats: CityStats;
   parking: {
     areas: { id: string; occupied: number; heading: number; capacity: number }[];
@@ -112,8 +115,22 @@ export interface CityFrame {
     no_space_total: number;
   };
   hotspots: Hotspot[];
+  /** simulated ambulances and the preemption requests they made (E11) */
+  ambulances?: Ambulance[];
   signals: CitySignal[];
   provenance: Record<string, string>;
+}
+
+/** A SIMULATED ambulance. The bridge only requests preemption; each crossroad's controller decides. */
+export interface Ambulance extends Partial<TripDetail> {
+  id: string;
+  target: string;
+  approach: string;
+  /** dispatched | driving | arrived | failed: <why> */
+  status: string;
+  x: number | null;
+  y: number | null;
+  requests: PriorityRequest[];
 }
 
 export type SignalMode = "tazyn" | "sumo";
@@ -141,14 +158,43 @@ export interface ControllerReport {
     green_ew_ms: number;
     reason: string;
   } | null;
+  /** "paused" while the operator has stopped the optimizer's advice (the controller then falls back) */
+  advice?: "on" | "paused";
+  /** controller-reported: the group an emergency request currently holds, or "none" */
+  preempt?: string;
+  fallbacks?: number;
+  link?: { losses: number; reconnects: number; resyncing: boolean; can_reconnect: boolean };
   monitor: {
     checks: number;
     violations: number;
     controller_violations: number;
     display_checks: number;
     display_violations: number;
+    /** greens/yellows cut short by the fail-safe all-red display while the controller was lost (not hidden) */
+    failsafe_cuts?: number;
     last_violation: { t_ms: number; invariant: string; detail: string } | null;
   };
+}
+
+/** Cumulative native STATS since each controller started, independent of the current city run. */
+export interface QnxControllerTiming {
+  period_us: number;
+  budget_us: number;
+  samples: number;
+  misses: number;
+  late_min_us: number;
+  late_mean_us: number;
+  late_max_us: number;
+  hist: number[];
+}
+
+/** Freshness applies to the observer file only. Missing controllers are omitted. */
+export interface QnxTiming {
+  status: "fresh" | "stale" | "unavailable";
+  observed_at: string | null;
+  age_s: number | null;
+  stale_after_s: number;
+  controllers: Record<string, QnxControllerTiming>;
 }
 
 export interface CitySignal {
@@ -165,6 +211,8 @@ export interface CitySignal {
 export type CityStatus = "idle" | "preparing" | "running" | "finished" | "error";
 
 export interface CitySnapshot {
+  run_id?: string | null;
+  revision?: number;
   status: CityStatus;
   error: string | null;
   speed: number;
@@ -186,7 +234,10 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
     headers: { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`${res.status}: ${res.statusText}`);
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({})) as {detail?: unknown};
+    throw new Error(typeof data.detail === "string" ? data.detail : res.statusText);
+  }
   return res.json() as Promise<T>;
 }
 
@@ -234,6 +285,7 @@ export interface AgentJob {
 }
 
 export const cityApi = {
+  qnxTiming: () => get<QnxTiming>("/api/city/qnx-timing"),
   network: async (city = "taza"): Promise<CityNetwork> => {
     const res = await fetch(`/api/city/network?city=${encodeURIComponent(city)}`);
     if (!res.ok) throw new Error(`${res.status}: ${res.statusText}`);
@@ -248,6 +300,10 @@ export const cityApi = {
   ask: (question: string, role: string) => post<{ id: number }>("/api/agents/ask", { question, role }),
   job: (id: number) => get<AgentJob>(`/api/agents/job/${id}`),
   speed: (speed: number) => post("/api/city/speed", { speed }),
+  /** Pause or resume the optimizer's advice (requests only: each controller's watchdog decides). */
+  advice: (enabled: boolean, junction?: string) => post("/api/city/advice", { enabled, junction: junction ?? null }),
+  /** Dispatch a simulated ambulance towards a smart crossroad. */
+  ambulance: (junction: string) => post("/api/city/ambulance", { junction }),
   devices: () => get<DevicesState>("/api/devices"),
   simulateDevice: (id: string, on: boolean, link_cut = false) =>
     post(`/api/devices/${encodeURIComponent(id)}/simulate`, { on, link_cut }),
@@ -257,6 +313,16 @@ export const cityApi = {
 export interface SignalDevice {
   id: string;
   junction_id: string;
+  /** Controller platform comes from the current city frame. USB telemetry is self-reported. */
+  controller_platform?: "qnx" | "host";
+  barrier?: {
+    run_id: string;
+    state: "closed" | "clear" | "parked";
+    edge: string;
+    command: "up" | "down";
+    reported: "up" | "down" | "";
+    ack_seq: number | null;
+  };
   name: string;
   mode: "none" | "simulated" | "external";
   hardware: string;
@@ -330,13 +396,17 @@ export function useCity(): { snap: CitySnapshot | null; link: "connecting" | "op
   useEffect(() => {
     let ws: WebSocket | null = null;
     let closed = false;
+    let lastRun: string | null | undefined;
     const connect = () => {
       setLink("connecting");
       const proto = location.protocol === "https:" ? "wss" : "ws";
       ws = new WebSocket(`${proto}://${location.host}/ws/city`);
-      ws.onopen = () => setLink("open");
+      ws.onopen = () => { if (!closed) setLink("open"); };
       ws.onmessage = (ev) => {
+        if (closed) return;
         const s = JSON.parse(ev.data as string) as CitySnapshot;
+        if (s.run_id !== lastRun) setHistory([]);
+        lastRun = s.run_id;
         setSnap(s);
         const f = s.frame;
         if (f) {
@@ -348,6 +418,7 @@ export function useCity(): { snap: CitySnapshot | null; link: "connecting" | "op
         }
       };
       ws.onclose = () => {
+        if (closed) return;
         setLink("closed");
         if (!closed) retry.current = window.setTimeout(connect, 1500);
       };

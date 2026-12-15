@@ -2,6 +2,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
+import "@fontsource-variable/manrope";
+import "./command.css";
+import "./cityMap.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

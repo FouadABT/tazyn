@@ -1,0 +1,51 @@
+# Local QNX cross-build, selected build steps, warnings and file output. Omitted compiler traces and header source excerpts. Hostname, local SDK and workspace path prefixes redacted.
+  $ cmake -S <workspace>/edge/qnx-controller -B <workspace>/build/qnx-x86_64 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=<workspace>/edge/qnx-controller/cmake/qnx-x86_64.cmake
+-- The CXX compiler identification is QCC 12.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: <sdk>/host/linux/x86_64/usr/bin/q++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (3.3s)
+-- Generating done (0.3s)
+-- Build files have been written to: <workspace>/build/qnx-x86_64
+  $ cmake --build <workspace>/build/qnx-x86_64
+[1/17] Building CXX object CMakeFiles/tazyn_controller_core.dir/src/types.cpp.o
+[2/17] Building CXX object CMakeFiles/tazyn-ctl.dir/qnx/ctl_qnx.cpp.o
+[3/17] Building CXX object CMakeFiles/tazyn-gateway.dir/qnx/gateway_qnx.cpp.o
+[4/17] Building CXX object CMakeFiles/tazyn_controller_tests.dir/tests/test_main.cpp.o
+[5/17] Building CXX object CMakeFiles/tazyn_controller_tests.dir/tests/test_config.cpp.o
+[6/17] Building CXX object CMakeFiles/tazyn_controller_core.dir/src/config.cpp.o
+[7/17] Building CXX object CMakeFiles/tazyn_controller_core.dir/src/state_machine.cpp.o
+[8/17] Building CXX object CMakeFiles/tazyn_controller_core.dir/src/wire.cpp.o
+[9/17] Building CXX object CMakeFiles/tazyn-controller.dir/qnx/controller_qnx.cpp.o
+[10/17] Building CXX object CMakeFiles/tazyn_controller_tests.dir/tests/test_safety_properties.cpp.o
+<sdk>/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memcpy(void*, const void*, long unsigned int)' forming offset [26, 49] is out of the bounds [0, 26] [-Warray-bounds]
+<sdk>/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memmove(void*, const void*, long unsigned int)' offset 25 is out of the bounds [0, 24] of object '<anonymous>' with type 'std::__2::string' {aka 'std::__2::basic_string<char>'} [-Warray-bounds]
+<sdk>/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memcpy(void*, const void*, long unsigned int)' forming offset 24 is out of the bounds [0, 24] of object '<anonymous>' with type 'std::__2::string' {aka 'std::__2::basic_string<char>'} [-Warray-bounds]
+[11/17] Linking CXX static library libtazyn_controller_core.a
+[12/17] Building CXX object CMakeFiles/tazyn_controller_tests.dir/tests/test_state_machine.cpp.o
+<sdk>/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memcpy(void*, const void*, long unsigned int)' forming offset [26, 49] is out of the bounds [0, 26] [-Warray-bounds]
+<sdk>/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memmove(void*, const void*, long unsigned int)' offset 25 is out of the bounds [0, 24] of object '<anonymous>' with type 'std::__2::string' {aka 'std::__2::basic_string<char>'} [-Warray-bounds]
+<sdk>/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memcpy(void*, const void*, long unsigned int)' forming offset 24 is out of the bounds [0, 24] of object '<anonymous>' with type 'std::__2::string' {aka 'std::__2::basic_string<char>'} [-Warray-bounds]
+[13/17] Building CXX object CMakeFiles/tazyn_controller_tests.dir/tests/test_wire.cpp.o
+<sdk>/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memcpy(void*, const void*, long unsigned int)' forming offset [24, 26] is out of the bounds [0, 24] of object '<anonymous>' with type 'std::__2::basic_string<char>' [-Warray-bounds]
+<sdk>/target/qnx/usr/include/c++/v1/__string/constexpr_c_functions.h:212:24: warning: 'void* __builtin_memcpy(void*, const void*, long unsigned int)' forming offset [24, 26] is out of the bounds [0, 24] of object '<anonymous>' with type 'std::__2::basic_string<char>' [-Warray-bounds]
+[14/17] Linking CXX executable tazyn-ctl
+[15/17] Linking CXX executable tazyn-gateway
+[16/17] Linking CXX executable tazyn-controller
+[17/17] Linking CXX executable tazyn_controller_tests
+     [OK] QNX x86_64 binaries in <workspace>/build/qnx-x86_64 — record evidence per docs/qnx/QNX_VALIDATION.md
+build/qnx-x86_64/tazyn-controller:       ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=1852b5af43c9794fecaf2859072c1137, with debug_info, not stripped
+build/qnx-x86_64/tazyn-gateway:          ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=ec4a1151fb882e6aaadd4b5a7d8a2512, with debug_info, not stripped
+build/qnx-x86_64/tazyn-ctl:              ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=a7fc58e176c2df36ee664a8554903a5a, with debug_info, not stripped
+build/qnx-x86_64/tazyn_controller_tests: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=977562bffeda83fa7550f924c2a3968a, with debug_info, not stripped
+== host side
+Sun Dec 13 03:20:40 UTC 2026
+Linux <host> 6.6.87.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux
+<workspace>/build/qnx-x86_64/tazyn-controller: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /usr/lib/ldqnx-64.so.2, BuildID[md5/uuid]=1852b5af43c9794fecaf2859072c1137, with debug_info, not stripped
+8685620a68f7d4105845c0da75ffbd884412093031461ef627355c95a69c940f  <workspace>/build/qnx-x86_64/tazyn-controller
+e907868e409e1223e56498a06bfd9bfff8fd7140d805c8b13f6d3de117665ca3  <workspace>/build/qnx-x86_64/tazyn-gateway
+651abc73a188015ed06a0e5f1e17093ecdd779387e56ec42bba51ac334a59485  <workspace>/build/qnx-x86_64/tazyn-ctl
+31680706aec2024195e8f086d9e67f8c6018e970aa35312108fc6a94772e0aa7  <workspace>/build/qnx-x86_64/tazyn_controller_tests
+target_dir=/tmp/tazyn-check-20261213T032040Z-12986

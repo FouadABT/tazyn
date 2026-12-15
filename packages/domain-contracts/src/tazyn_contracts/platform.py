@@ -36,6 +36,9 @@ class Permission(StrEnum):
     RUN_SIMULATION = "run_simulation"
     INJECT_FAULTS = "inject_faults"  # demo/test environments only
     REQUEST_EMERGENCY_PRIORITY = "request_emergency_priority"
+    APPROVE_EMERGENCY_DETOUR = "approve_emergency_detour"
+    VERIFY_CLOSURE = "verify_closure"
+    CHANGE_CITY_POLICY = "change_city_policy"
     RESET_CONTROLLER_FAULT = "reset_controller_fault"
     MANAGE_USERS = "manage_users"
 

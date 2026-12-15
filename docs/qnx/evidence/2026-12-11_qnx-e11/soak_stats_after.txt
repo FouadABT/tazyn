@@ -1,0 +1,13 @@
+date=
+== tazyn_mohammed_v_bir_anzaren
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=40947 misses=1 late_min_us=199 late_max_us=42718 late_mean_us=788 hist=0:0:0:4928:29518:6482:19
+== tazyn_ibn_khaldoun_11_janvier
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=40947 misses=1 late_min_us=65 late_max_us=51944 late_mean_us=700 hist=0:0:22:13217:20858:6827:23
+== tazyn_sidi_mohamed_el_wahda
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=40947 misses=0 late_min_us=60 late_max_us=11888 late_mean_us=839 hist=0:0:26:15406:3156:22344:15
+== tazyn_rn29_anoual
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=40948 misses=0 late_min_us=89 late_max_us=12629 late_mean_us=528 hist=0:0:1:22534:16784:1609:20
+== tazyn_sidi_mohamed_north
+STATS v=1 available=true platform=qnx period_us=50000 budget_us=25000 samples=40948 misses=1 late_min_us=76 late_max_us=51751 late_mean_us=931 hist=0:0:19:9071:9925:21914:19
+RESULT city_status=PASS
+Log in artifacts/evidence/qnx-city-20261212T003515Z

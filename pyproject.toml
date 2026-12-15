@@ -74,6 +74,7 @@ known-first-party = ["tazyn_contracts", "tazyn_sim", "tazyn_wire", "tazyn_optimi
 ".claude/hooks/*" = ["S603", "S607"]
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = [
   "packages/domain-contracts/tests",
   "packages/simulation-core/tests",
@@ -84,6 +85,7 @@ testpaths = [
   "packages/city-twin/tests",
   "services/city-agents/tests",
   "edge/tabletop-esp32/tests",
+  "tools/maps",
   "tests",
 ]
 addopts = "-q --strict-markers"

@@ -1,6 +1,6 @@
 # Technology stack, dependencies and licences
 
-Versions are the ones **locked/installed** on 2026-12-06 (`uv.lock`, `apps/command-center/package-lock.json`).
+Versions reflect the 2026-12-06 inventory and the 2026-12-13 map additions (`uv.lock`, `apps/command-center/package-lock.json`).
 Licences were read from installed package metadata. Original TAZYN code is Apache-2.0 ([LICENSE](../../LICENSE)).
 
 ## Selected stack and deviations
@@ -12,7 +12,7 @@ Licences were read from installed package metadata. Original TAZYN code is Apach
 | C++ tests | CTest or native framework | CTest + a ~60-line dependency-free harness | Same test binary can be cross-compiled and run on the QNX target without porting GoogleTest/Catch2. |
 | Backend | Python 3.12, FastAPI, Pydantic | Python 3.12, FastAPI, Pydantic v2, uvicorn | NumPy not needed yet (no numerical workloads in the MVP). |
 | Persistence | PostgreSQL + PostGIS (future) | In-memory only | Not needed for the traffic demo (ADR-0007). |
-| Frontend | React, TS, Vite, Tailwind, accessible component library, MapLibre, Three.js, WebSocket | React 19, TS 5.9, Vite 8, Tailwind 4, Radix Tabs, WebSocket | MapLibre deferred (no real geodata); Three.js deferred (SVG twin suffices); TS kept on 5.9 because typescript-eslint supports < 6.1 (ADR-0008). |
+| Frontend | React, TS, Vite, Tailwind, accessible component library, MapLibre, Three.js, WebSocket | React 19, TS 5.9, Vite 8, Tailwind 4, Radix Tabs, MapLibre GL JS, Three.js, WebSocket | [ADR-0008](../decisions/ADR-0008-frontend-stack.md) covers the dashboard. [ADR-0017](../decisions/ADR-0017-offline-city-map.md) covers the local 3D city and canvas fallback. |
 | Simulation | SUMO evaluated | Internal deterministic point-queue simulator behind a model interface | Internal model kept for the single-intersection controller tests (ADR-0005). City layer: **Eclipse SUMO 1.29.0** (EPL-2.0, pip `eclipse-sumo`/`sumolib`/`traci`, pinned) on the real OpenStreetMap network (ODbL), ADR-0010. Demand is assumed; no realism claims. |
 | Infrastructure | Docker Compose, GitHub Actions | Both | No Kubernetes, no cloud services. |
 | Quality | Ruff, pytest, ESLint, tsc, frontend tests | Ruff (lint+format), pytest, ESLint 10, tsc, Vitest, gitleaks, pip-audit, npm audit | |
@@ -46,6 +46,9 @@ Licences were read from installed package metadata. Original TAZYN code is Apach
 |---|---|---|---|
 | react / react-dom | 19.3.1 | MIT | runtime |
 | @radix-ui/react-tabs | 1.2.2 | MIT | runtime (accessible tabs) |
+| maplibre-gl | 6.22.0 | BSD-3-Clause | runtime (3D navigation) |
+| three | 0.187.0 | MIT | runtime (3D rendering) |
+| @types/three | 0.187.0 | MIT | dev |
 | vite | 8.4.1 | MIT | dev |
 | @vitejs/plugin-react | 6.3.1 | MIT | dev |
 | tailwindcss / @tailwindcss/vite | 4.3.5 | MIT | dev |
@@ -58,7 +61,7 @@ Licences were read from installed package metadata. Original TAZYN code is Apach
 | jsdom | 29.1.1 | MIT | dev (pinned < 30: Node 22.21 compatibility) |
 | @testing-library/react / dom | 16.3.3 / 10.4.2 | MIT | dev |
 
-All licences are permissive and compatible with distributing TAZYN under Apache-2.0. Transitive dependencies are
+Bundled geography has separate [data credits](../../NOTICE). Transitive dependencies are
 covered by the weekly `npm audit` / `pip-audit` jobs ([.github/workflows/security.yml](../../.github/workflows/security.yml));
 a full transitive licence report is a follow-up task.
 

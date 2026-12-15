@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from tazyn_api.devices import SEEN_S, CameraObservation, DeviceHub, DeviceReport, TooFast
 from tazyn_tabletop.bridge import HOLD_ALL_RED_S
-from tazyn_tabletop.node_logic import WATCHDOG_MS, Logic
+from tazyn_tabletop.node_logic import BARRIER_TIMEOUT_MS, WATCHDOG_MS, Logic
 
 J = [
     {"id": "junction:a", "name": "A x B", "x": 100.0, "y": 200.0},
@@ -131,6 +131,55 @@ def test_usb_bridge_report_marks_the_device_connected_until_it_goes_quiet(world,
     assert d["connected"] and d["hardware"] == "esp32" and d["shown"] == "GR"
     world.t += SEEN_S + 0.5
     assert not sig(hub)["connected"] and sig(hub)["mode"] == "external"
+
+
+def test_usb_barrier_telemetry_matches_a_fresh_run_and_is_display_only(world):
+    frame = world.snapshot()
+    frame["run_id"] = "run:1"
+    frame["frame"]["signals"][0]["controller"]["platform"] = "qnx"
+    hub = DeviceHub(lambda **_: frame, lambda: J, clock=world.clock)
+    barrier = {
+        "run_id": "run:1",
+        "command": "down",
+        "state": "closed",
+        "edge": "104390873",
+        "reported": "down",
+        "ack_seq": 150,
+    }
+    hub.report("signal:a", DeviceReport.model_validate({"transport": "usb-serial", "link": "ok", "barrier": barrier}))
+    assert sig(hub)["barrier"] == barrier
+    assert sig(hub)["controller_platform"] == "qnx"
+    assert "barrier" not in sig(hub, 1)
+    assert sig(hub)["commanded"] == ""
+    frame["run_id"] = "run:2"
+    assert "barrier" not in sig(hub)
+    frame["run_id"] = "run:1"
+    frame["frame"]["signals"][0]["controller"]["lost"] = True
+    assert "controller_platform" not in sig(hub)
+    world.t += BARRIER_TIMEOUT_MS / 1000 + 0.2
+    assert sig(hub)["connected"] and "barrier" not in sig(hub)
+
+
+def test_usb_reports_cannot_claim_unmatched_acknowledgements_or_override_the_source():
+    barrier = {
+        "run_id": "run:1",
+        "command": "down",
+        "state": "closed",
+        "edge": "104390873",
+        "reported": "down",
+        "ack_seq": 150,
+    }
+    request = {"transport": "usb-serial", "link": "ok", "barrier": barrier}
+    for changes in (
+        {"transport": "http-pull"},
+        {"controller_platform": "qnx"},
+        {"link": "lost"},
+        {"barrier": {**barrier, "state": "parked"}},
+        {"barrier": {**barrier, "reported": "up"}},
+        {"barrier": {**barrier, "ack_seq": -5}},
+    ):
+        with pytest.raises(ValueError):
+            DeviceReport.model_validate({**request, **changes})
 
 
 def test_simulated_camera_counts_vehicles_near_its_crossroad(world, hub):

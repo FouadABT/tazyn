@@ -28,17 +28,46 @@ export function lerpAngle(a: number, b: number, t: number): number {
   return (a + d * t + 360) % 360;
 }
 
-/** Positions at fraction t (0..1) between the previous and current frame; new vehicles appear in place. */
-export function interpolate(prev: Map<string, Vehicle>, curr: Vehicle[], t: number): Vehicle[] {
+/** Bounded cubic Hermite motion between observed positions. Headings are clockwise from north. */
+export function interpolate(prev: Map<string, Vehicle>, curr: Vehicle[], t: number, simSeconds = 1): Vehicle[] {
+  const u = Math.max(0, Math.min(1, t));
+  const h0 = u * (1 - u) * (1 - u);
+  const h1 = -u * u * (1 - u);
+  // Fast playback can skip several simulation steps. Limit the gap we animate even after a long stall.
+  const elapsed = Math.min(20, simSeconds);
   return curr.map((v) => {
     const p = prev.get(v[0]);
-    if (!p || Math.hypot(v[1] - p[1], v[2] - p[2]) > 120) return v; // unseen or teleported: no sliding
-    return [v[0], p[1] + (v[1] - p[1]) * t, p[2] + (v[2] - p[2]) * t, v[3], lerpAngle(p[4], v[4], t), v[5], v[6]];
+    if (!p || u === 1) return v;
+    const dx = v[1] - p[1];
+    const dy = v[2] - p[2];
+    const distance = Math.hypot(dx, dy);
+    const maxMps = Math.min(40, Math.max(p[3], v[3]) / 3.6 + 6);
+    if (distance > Math.max(120, maxMps * elapsed)) return v;
+
+    // Along the chord, endpoint speeds relative to their mean give monotone progress.
+    // Matching speeds give linear travel and a stop has a zero tangent.
+    const total = p[3] + v[3];
+    const start = total ? (2 * p[3]) / total : 0;
+    const end = total ? 2 - start : 0;
+    const progress = u + h0 * (start - 1) + h1 * (end - 1);
+    let bend = 0;
+    if (distance > 0.1 && p[4] !== v[4]) {
+      // Blend in the lateral part of each heading. A 6 m tangent cap keeps drift below 1.8 m.
+      const a = (p[4] * Math.PI) / 180;
+      const b = (v[4] * Math.PI) / 180;
+      const side0 = dx * Math.cos(a) - dy * Math.sin(a);
+      const side1 = dx * Math.cos(b) - dy * Math.sin(b);
+      bend = ((h0 * start * side0 + h1 * end * side1) / distance) * Math.min(0.75, 6 / distance);
+    }
+    return [
+      v[0], p[1] + dx * progress - dy * bend, p[2] + dy * progress + dx * bend,
+      p[3] + (v[3] - p[3]) * u, lerpAngle(p[4], v[4], u), v[5], v[6],
+    ];
   });
 }
 
-// Typical fleet colours: mostly white, silver and grey, some dark and a few saturated ones.
-const PAINT = ["#eef1f5", "#f8fafc", "#c9ced6", "#9aa3af", "#6b7482", "#566173", "#3d4a5e", "#a3262b", "#22498f", "#cdbb99", "#1f6f68", "#7c2d3a"];
+// Mix light neutrals with stronger colours that stand apart from grey asphalt.
+const PAINT = ["#f8fafc", "#eaf2ff", "#cdd8e6", "#829cba", "#4179ed", "#fa6951", "#344969", "#db3857", "#66c6f0", "#f3dbc0", "#10ad99", "#8776df"];
 
 /** Stable "paint" colour per vehicle id. */
 export function paint(id: string): string {
@@ -72,12 +101,25 @@ type Pt = [number, number];
 /** Real dimensions in metres [length, width, height] and how each type is drawn. */
 export const VEHICLE_KINDS: Record<string, { label: string; dims: [number, number, number]; body?: string }> = {
   c: { label: "Car", dims: [4.5, 1.8, 1.5] },
-  t: { label: "Taxi", dims: [4.3, 1.75, 1.5], body: "#f1e9c9" },
+  t: { label: "Taxi", dims: [4.3, 1.75, 1.5], body: "#ffb62d" },
   m: { label: "Motorcycle", dims: [2.1, 0.8, 1.3], body: "#111827" },
   v: { label: "Van", dims: [5.8, 2.0, 2.4], body: "#f1f5f9" },
   k: { label: "Truck", dims: [9.5, 2.5, 3.4] },
-  b: { label: "Bus", dims: [12, 2.5, 3.2], body: "#e2e8f0" },
+  b: { label: "Bus", dims: [12, 2.5, 3.2], body: "#28b4ca" },
+  a: { label: "Ambulance (simulated)", dims: [6.0, 2.1, 2.5], body: "#f8fafc" },
 };
+
+const REDUCED_MOTION =
+  typeof window !== "undefined" && typeof window.matchMedia === "function"
+    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    : null;
+
+/** Ambulance light bar: alternates red/blue twice a second (below the 3 Hz flash threshold); steady red when the
+ * user asks for reduced motion. */
+function beacon(): string {
+  if (REDUCED_MOTION?.matches) return "#ef4444";
+  return Math.floor(Date.now() / 500) % 2 === 0 ? "#ef4444" : "#3b82f6";
+}
 
 type P3 = [number, number, number]; // along the vehicle (px), to its right (px), up (px)
 
@@ -88,7 +130,8 @@ const GLASS_LIT = "#3d5a78";
  * Draw one vehicle centred on world (x, y), heading `deg` (SUMO: 0 = north, clockwise).
  * Street level: a small solid model (body, glass cabin, wheels, lights, soft shadow, headlight glow) built from
  * convex solids with back-face culling, so it reads correctly from every heading in the flat and tilted views.
- * Zoomed out: a clean capsule. `tint` overrides the body colour (used for "colour by speed").
+ * District: raised silhouettes with glass and roof details. City: a compact capsule.
+ * `tint` overrides the body colour (used for "colour by speed").
  */
 export function drawVehicle(
   g: CanvasRenderingContext2D,
@@ -102,10 +145,13 @@ export function drawVehicle(
   tint?: string,
 ): void {
   const spec = VEHICLE_KINDS[kind] ?? VEHICLE_KINDS.c!;
-  // Exaggerated so a car stays ~8 px long when zoomed out; the same factor for every type keeps proportions.
-  const ex = Math.max(1, 8 / (4.5 * p.scale));
-  const L = spec.dims[0] * ex * p.scale;
-  const W = spec.dims[1] * ex * p.scale;
+  // An 8px car citywide, up to 13.5px at district zoom and true dimensions from 3px/m.
+  // Cap added length for long vehicles so a bus doesn't cover an entire queue.
+  const base = Math.max(8 / 4.5, p.scale);
+  const extra = Math.max(0, Math.min(3 * p.scale - 1, 3 - base));
+  const ex = (base + extra) / p.scale;
+  const L = spec.dims[0] * base + Math.min(spec.dims[0], 4.5) * extra;
+  const W = spec.dims[1] * (base + extra);
   const H = spec.dims[2] * ex * p.lift;
   const colour = tint ?? spec.body ?? paint(id);
   const a = (deg * Math.PI) / 180;
@@ -118,7 +164,7 @@ export function drawVehicle(
   const at = (l: number, w: number, up: number): Pt => [cx + fx * l + rx * w, cy + fy * l + ry * w - up];
 
   // ---- zoomed out: capsule with a dark outline, red when braking -------------------------------------------
-  if (4.5 * ex * p.scale < 11) {
+  if (p.scale < 0.6) {
     const r = Math.max(1.6, W / 2);
     const [x0, y0] = at(-L / 2 + r, 0, 0);
     const [x1, y1] = at(L / 2 - r, 0, 0);
@@ -138,6 +184,71 @@ export function drawVehicle(
       g.arc(x0, y0, r * 0.8, 0, Math.PI * 2);
       g.fill();
     }
+    if (kind === "a") {
+      const [bx, by] = at(0, 0, 0);
+      g.fillStyle = beacon();
+      g.beginPath();
+      g.arc(bx, by, Math.max(2.2, r * 1.1), 0, Math.PI * 2);
+      g.fill();
+    }
+    return;
+  }
+
+  // District view: work in vehicle-local pixels, avoiding per-face geometry for large fleets.
+  if (p.scale < 3) {
+    g.save();
+    g.transform(fx, fy, rx, ry, cx, cy + 0.65);
+    const radius = kind === "m" ? W / 2 : W * 0.27;
+    g.beginPath();
+    g.roundRect(-L / 2, -W / 2, L, W, radius);
+    g.fillStyle = "rgba(18,35,56,0.48)";
+    g.fill();
+    // Move the upper body straight up on screen, independent of heading.
+    const rise = (H * 0.55 + 0.65) / p.k;
+    g.translate(rx * rise, -fx * rise);
+    g.beginPath();
+    g.roundRect(-L / 2, -W / 2, L, W, radius);
+    g.strokeStyle = "rgba(20,36,55,0.84)";
+    g.lineWidth = 1.5;
+    g.stroke();
+    g.fillStyle = colour;
+    g.fill();
+    if (kind === "m") {
+      g.fillStyle = tint ?? paintOf(id, RIDER);
+      g.fillRect(-L * 0.3, -W * 0.65, L * 0.48, W * 1.3);
+      g.fillStyle = "#f8fafc";
+      g.beginPath();
+      g.arc(L * 0.1, 0, W * 0.47, 0, Math.PI * 2);
+      g.fill();
+    } else if (kind === "c" || kind === "t") {
+      g.fillStyle = GLASS;
+      g.fillRect(-L * 0.35, -W * 0.42, L * 0.6, W * 0.84);
+      g.fillStyle = colour;
+      g.fillRect(-L * 0.22, -W * 0.32, L * 0.3, W * 0.64);
+      if (kind === "t") {
+        g.fillStyle = "#fff8bb";
+        g.fillRect(-L * 0.15, -W * 0.24, L * 0.14, W * 0.48);
+      }
+    } else {
+      g.fillStyle = GLASS;
+      g.fillRect(L * 0.3, -W * 0.42, L * 0.12, W * 0.84);
+      if (kind === "b") {
+        g.fillStyle = "#dffaff";
+        g.fillRect(-L * 0.35, -W * 0.27, L * 0.19, W * 0.54);
+        g.fillRect(L * 0.04, -W * 0.27, L * 0.19, W * 0.54);
+      } else if (kind === "k") {
+        g.fillStyle = tint ?? "#d5dae2";
+        g.fillRect(-L * 0.48, -W * 0.48, L * 0.66, W * 0.96);
+      } else if (kind === "a") {
+        g.fillStyle = beacon();
+        g.fillRect(0, -W * 0.45, L * 0.18, W * 0.9);
+      }
+    }
+    if (braking) {
+      g.fillStyle = "#ff3030";
+      g.fillRect(-L / 2 - 0.5, -W * 0.37, 1.8, W * 0.74);
+    }
+    g.restore();
     return;
   }
 
@@ -303,13 +414,17 @@ export function drawVehicle(
     g.arc(hx, hy, Math.max(1.2, W * 0.34), 0, Math.PI * 2);
     g.fill();
     if (braking) lamp(-L / 2, 0, tilted ? H * 0.4 : 0, Math.max(1, W * 0.2), "#ff3030");
-  } else if (kind === "v") {
-    // van: body, tall cargo section, short glass cabin
+  } else if (kind === "v" || kind === "a") {
+    // van (and ambulance): body, tall cargo section, short glass cabin
     solid(outline(-L / 2, L / 2, W, H * 0.1, 0.08, 0.03), outline(-L / 2, L / 2, W, H * 0.5, 0.08, 0.03), colour, colour);
     wheels([-L * 0.3, L * 0.3], W);
     solid(rect(-L / 2, L * 0.16, W * 0.98, H * 0.5), rect(-L * 0.49, L * 0.15, W * 0.94, H), roofTint, colour);
     solid(outline(L * 0.16, L * 0.4, W * 0.94, H * 0.5, 0.3, 0.01), outline(L * 0.15, L * 0.27, W * 0.86, H * 0.96, 0.1, 0.01), roofTint, GLASS, { side: (i) => (i === 1 ? GLASS_LIT : undefined) });
     lights(W * 0.36, H * 0.32, H * 0.5);
+    if (kind === "a") {
+      solid(rect(-L * 0.3, -L * 0.1, W * 0.96, H * 0.62), rect(-L * 0.3, -L * 0.1, W * 0.96, H * 0.7), "#dc2626", "#b91c1c"); // red stripe
+      lamp(L * 0.12, 0, tilted ? H * 1.04 : 0, Math.max(1.4, W * 0.3), beacon()); // roof light bar
+    }
   } else {
     // car / taxi: body, glass cabin tapering to the roof
     const belt = H * 0.58;

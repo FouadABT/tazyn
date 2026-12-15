@@ -4,12 +4,40 @@
 #include <cstdlib>
 #include <fstream>
 #include <string>
+#include <type_traits>
 
+#include "../qnx/line_request.hpp"
 #include "tazyn/controller/wire.hpp"
 #include "test_framework.hpp"
 
 using namespace tazyn::controller;
 using namespace tazyn::controller::wire;
+
+TEST(wire, ipc_request_bounds_cover_the_bytes_copied) {
+  static_assert(std::is_trivial_v<tazyn::qnx::LineRequest>);
+  static_assert(std::is_standard_layout_v<tazyn::qnx::LineRequest>);
+  tazyn::qnx::LineRequest req{};
+  REQUIRE(req.set_line(""));
+  CHECK_EQ(req.length, 0U);
+  CHECK_EQ(req.line[0], '\0');
+  std::string bytes("QUERY v=1");
+  bytes.resize(kMaxLineBytes, ' ');
+  REQUIRE(req.set_line(bytes));
+  CHECK_EQ(req.length, kMaxLineBytes);
+  CHECK_EQ(std::string(req.line, req.length), bytes);
+  CHECK_EQ(req.line[kMaxLineBytes], '\0');
+  // The grammar parser tolerates a line ending. The IPC buffer must still
+  // refuse an overlong input and preserve the previously valid request.
+  Line parsed;
+  std::string error;
+  bytes.push_back('\r');
+  REQUIRE(parse(bytes, parsed, error));
+  CHECK(!req.set_line(bytes));
+  CHECK(!req.set_line(std::string(kMaxLineBytes * 2, 'X')));
+  CHECK_EQ(req.length, kMaxLineBytes);
+  CHECK_EQ(req.line[0], 'Q');
+  CHECK_EQ(req.line[kMaxLineBytes], '\0');
+}
 
 TEST(wire, parses_valid_line) {
   Line l;

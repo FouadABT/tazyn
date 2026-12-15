@@ -1,0 +1,17 @@
+$ uv run ruff check .
+All checks passed!
+  $ uv run ruff format --check .
+236 files already formatted
+  $ uv run python -m tazyn_contracts.schemas --check
+28 schemas up to date
+  $ C:\Program Files\nodejs\npm.cmd run lint
+
+> @tazyn/command-center@0.1.0 lint
+> eslint .
+
+  $ C:\Program Files\nodejs\npm.cmd run typecheck
+
+> @tazyn/command-center@0.1.0 typecheck
+> tsc -b --noEmit
+
+   [PASS] lint and type checks

@@ -471,8 +471,14 @@ Stronger form implemented: `NS` and `EW` are never both *permissive*
     against SUMO's own conflict table and program. The display falls back to all
     red when the controller is lost (no reply, non-`STATE` reply, frozen
     realtime clock) or reports an unknown or conflicting pair; it never repeats
-    an old aspect. The abrupt change to red is itself recorded as a displayed
-    violation (no yellow), as a real cabinet's fall-back to flashing red would be.
+    an old aspect. The abrupt change to red (no yellow) is recorded by the display
+    monitor as a *fail-safe cut*, with its cause (controller lost, re-sync after a
+    reconnect, controller fault), counted and reported next to the violations and
+    never dropped; it is not counted as a violation of the controller's sequence.
+    Only a change to all red on a sample the agent marks fail-safe is treated so; a
+    fail-safe sample that is not all red is a violation. The controller's own fault
+    output (`RF` on both groups, state `FAULT_ALL_RED`) is shown as steady red;
+    `RF` in any other combination or state is rejected like an unknown pair.
     Two groups cannot express protected left-turn phases; left turns are
     permissive. Realtime (QNX) controllers pin the city run to 1× with 0.25 s
     steps; a displayed yellow or all-red may be up to one step (250 ms) shorter
@@ -498,6 +504,17 @@ Stronger form implemented: `NS` and `EW` are never both *permissive*
     sequence number is not the last one issued. Device status on the dashboard is
     self-reported. Camera counts are displayed only. The Raspberry Pi GPIO driver
     has not run on hardware; its lamps are expected to go dark when the process exits.
+13. **Failure cases in the city (E11).** Pausing the optimizer's advice only
+    stops recommendations; each controller's own watchdog moves it to FALLBACK.
+    A lost QNX link is re-opened in the background; the display stays all red
+    until the controller itself shows all red, so it never resumes mid-green or
+    mid-yellow, and the outage's audit events are delivered with the first reply
+    (events the controller dropped or truncated are violations, INV-7). The
+    gateway drops a client silent for 15 s. Simulated ambulances only *request*
+    preemption (`EMERG`, TTL 30 s, refreshed every 10 s, cleared after passing);
+    the controller decides (INV-9). Requests are sent right after a step's
+    TICK/QUERY so the display shows the controller's change at the instant it
+    took effect. The link-cut demo blocks the gateway ports on the lab VM only.
 13. **Not certification.** Passing these tests says the implementation matches
     its own specification on the host. It says nothing about compliance with
     any standard, which has not been assessed.

@@ -58,7 +58,7 @@ def main() -> int:
         while time.monotonic() < end:
             tick = time.monotonic()
             try:
-                snap = fetch(args.api + "/api/city/state")
+                snap = fetch(args.api + "/api/city/state?lite=true")
             except (OSError, ValueError) as exc:
                 missed += 1
                 f.write(json.dumps({"utc": datetime.now(UTC).isoformat(), "error": str(exc)}) + "\n")

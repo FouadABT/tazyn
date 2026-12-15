@@ -146,5 +146,17 @@ Concise, chronological. Newest last. Times are approximate (UTC dates).
   ([QNX_VALIDATION](../qnx/QNX_VALIDATION.md)).
 - **Safety review:** APPROVE WITH FIXES, fixes applied; threat model T-01/T-06/T-16 updated.
 
+## 2026-12-11 — Phase 13: failure cases on the QNX city (E11 a–c)
+- **Bridge:** advice can be paused (the controllers' own watchdog falls back); a lost QNX link reconnects in the
+  background and the display resumes only at the controller's next clearance; simulated ambulances request
+  preemption (the controller decides); the controller's `RF` fault output is displayed as steady all red.
+  Fail-safe cuts to red are counted separately from violations, never dropped.
+- **Target side:** gateway idle timeout (15 s); `qnx-city status` is now non-draining (`STATS`); `link-cut` /
+  `link-restore` block the gateway ports with pf for the demo. Dashboard: **Pause advice** and **Ambulance**.
+- **Result:** E11 a–c PASS on the QNX 8.0 QEMU target, 0 new violations; (d) accident / closed street not done.
+- **Found on the way (fixed):** a clock race in the QNX front-end latched `clock_regression` on one controller
+  (fail-safe, all red); ambulance requests one step late on the simulation clock (caught by the display
+  monitor); `pfctl -f` exit code on this image. Details in [QNX_VALIDATION](../qnx/QNX_VALIDATION.md).
+
 ## Next
 See the continuation plan in [QUALITY_STATUS](QUALITY_STATUS.md#next-actions).

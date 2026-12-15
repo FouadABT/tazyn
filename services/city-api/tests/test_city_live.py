@@ -63,6 +63,13 @@ def test_sumo_displays_exactly_what_the_controllers_decided_and_processes_are_cl
     assert len(agents) == 5
     assert all(a.controller.transport._proc.poll() is not None for a in agents)  # all 5 processes gone
     assert "host build (not QNX)" in snap["frame"]["provenance"]["signals"]
+    assert "slope_deg" not in snap["frame"]["terrain"]
+    full = live.snapshot()["frame"]
+    assert full["terrain"]["model"] == "KraussPS"
+    slopes = full["terrain"]["slope_deg"]
+    assert set(slopes) == {car[0] for car in full["vehicles"]}
+    assert min(slopes.values()) < -0.5 and max(slopes.values()) > 0.5
+    assert "Copernicus" in full["provenance"]["terrain"]
 
 
 def test_maps_loaded_from_disk_are_validated_before_use(monkeypatch):
@@ -132,6 +139,59 @@ def test_realtime_controllers_pin_the_city_to_1x():
     assert snap["status"] == "finished", snap["error"]
     assert "gateway-reported, not verified" in snap["frame"]["provenance"]["signals"]
     assert _RealtimeFake.closed == 5
+
+
+def test_ambulance_gets_preemption_decided_by_the_controller_and_nothing_unsafe_is_shown():
+    """E11 (c): a simulated ambulance asks the crossroad's controller for preemption on its way; the controller
+    accepts, holds the ambulance's group green (STATE preempt=), and the request is cleared once it is past."""
+    target = "junction:rn29-anoual"
+    live = CityLive(controller_factory=city_controller_factory)
+    live.until_s = START_H * 3600 + 420
+    live.start("taza", START_H, 1, 40.0, "tazyn", "queue-weighted")
+    t0 = time.monotonic()
+    while live.status != "running":
+        assert live.status == "preparing" and time.monotonic() - t0 < 600, live.error
+        time.sleep(0.1)
+    with pytest.raises(ValueError, match="not a smart crossroad"):
+        live.command("ambulance", junction="junction:nowhere")
+    live.command("ambulance", junction=target)
+    live.speed = 1e6
+    preempt_seen = set()
+    while live.status == "running":
+        f = live.snapshot(lite=True)["frame"]
+        if f:
+            preempt_seen |= {s["controller"]["preempt"] for s in f["signals"] if s["id"] == target}
+        time.sleep(0.02)
+    snap = live.snapshot(lite=True)
+    assert snap["status"] == "finished", snap["error"]
+    amb = snap["frame"]["ambulances"][0]
+    assert amb["target"] == target and amb["status"] == "arrived", amb
+    at_target = [r for r in amb["requests"] if r["junction"] == target]
+    assert at_target and at_target[0]["verdict"] == "ACCEPTED" and at_target[0]["state"] == "cleared"
+    assert {"NS", "EW"} & preempt_seen
+    for s in snap["frame"]["signals"]:
+        mon = s["controller"]["monitor"]
+        assert mon["violations"] == 0, mon["last_violation"]
+
+
+def test_commands_need_a_running_tazyn_city():
+    live = CityLive(controller_factory=city_controller_factory)
+    with pytest.raises(RuntimeError, match="running city"):
+        live.command("advice", enabled=False)
+    with pytest.raises(ValueError, match="unknown command"):
+        live.command("reboot")
+
+
+def test_command_queue_is_bounded():
+    """Review E11 finding 9: the endpoints are unauthenticated, so waiting requests are capped (API: 429)."""
+    from tazyn_city.live import COMMAND_QUEUE, CommandQueueFull
+
+    live = CityLive(controller_factory=city_controller_factory)
+    live.status, live.run_info = "running", {"signals": "tazyn"}  # no simulation thread: nothing drains the queue
+    for _ in range(COMMAND_QUEUE):
+        live.command("advice", enabled=False)
+    with pytest.raises(CommandQueueFull):
+        live.command("advice", enabled=True)
 
 
 def test_unknown_crossroad_in_qnx_mapping_is_refused(monkeypatch):

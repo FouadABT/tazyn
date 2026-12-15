@@ -85,6 +85,9 @@ export interface Frame {
   error?: string;
 }
 
+/** Failed observations can have null signal fields. Never draw those as a valid Frame. */
+export type TelemetryMessage = Frame | { stopped: true } | { error: string; t_ms: number; signal?: { state: "LOST" } };
+
 export interface ScenarioInfo {
   id: string;
   title: string;

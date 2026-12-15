@@ -1,0 +1,11 @@
+Finding during the E11 setup run, 2026-12-11 (QNX 8.0 QEMU target, 5 controllers, build before the fix)
+
+STATE of tazyn_ibn_khaldoun_11_janvier, queried with tazyn-ctl after the run was seen in FAULT:
+STATE v=1 t=143146 state=FAULT_ALL_RED mode=FAULT ns=RF ew=RF elapsed=68132 green=0 plan_ns=20000 plan_ew=20000 cycle=2 preempt=none contact_age=-1 accepted=0 rejected=6 fallbacks=0 fault=clock_regression late=0 dropped=0
+
+First lines the API logged for that crossroad (the agent rejected RF/RF and displayed all red):
+{"ts":"2026-12-11T23:44:03.378Z","level":"ERROR","logger":"tazyn.junction","msg":"junction:ibn-khaldoun-11-janvier: controller reported ns=RF ew=RF; displaying all red"}
+{"ts":"2026-12-11T23:44:03.551Z","level":"ERROR","logger":"tazyn.junction","msg":"junction:ibn-khaldoun-11-janvier: controller reported ns=RF ew=RF; displaying all red"}
+{"ts":"2026-12-11T23:44:03.798Z","level":"ERROR","logger":"tazyn.junction","msg":"junction:ibn-khaldoun-11-janvier: controller reported ns=RF ew=RF; displaying all red"}
+
+Cause: controller_qnx.cpp control thread read the clock before taking the mutex; a command evaluated on another CPU in between advanced the controller to a later time, so the next tick went backwards and the controller latched clock_regression (fail-safe: all red, latched). Fixed: the tick time is read inside the lock. Display: RF/RF is now shown as steady all red and counted as a fail-safe cut, not as 214 display violations.

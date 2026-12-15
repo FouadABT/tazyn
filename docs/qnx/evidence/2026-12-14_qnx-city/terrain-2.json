@@ -1,0 +1,117 @@
+{
+  "utc": "2026-12-14T20:06:21.0929312Z",
+  "run": {
+    "city": "taza",
+    "start_hour": 8,
+    "hours": 3,
+    "signals": "tazyn",
+    "strategy": "queue-weighted",
+    "realtime": true
+  },
+  "run_id": "run:06f96361ede24693a431f75716fa8a4e",
+  "status": "running",
+  "error": null,
+  "clock": "08:03:38",
+  "stats": {
+    "on_network": 136,
+    "mean_speed_kmh": 45.7,
+    "stopped": 6,
+    "arrived": 8,
+    "teleports": 0,
+    "demand_this_hour": 2400,
+    "by_type": {
+      "v": 9,
+      "t": 20,
+      "c": 84,
+      "m": 9,
+      "k": 8,
+      "b": 6
+    },
+    "city_wait_vs": 280,
+    "smart_wait_vs": 72,
+    "realtime_stalls": 0,
+    "realtime_max_lag_s": 0.0
+  },
+  "model": "KraussPS",
+  "uphill": 23,
+  "downhill": 28,
+  "slopes": 136,
+  "vehicles": 136,
+  "signals": [
+    {
+      "id": "junction:mohammed-v-bir-anzaren",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 872,
+        "violations": 0,
+        "controller_violations": 0,
+        "display_checks": 872,
+        "display_violations": 0,
+        "failsafe_cuts": 0,
+        "last_violation": null
+      }
+    },
+    {
+      "id": "junction:ibn-khaldoun-11-janvier",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 872,
+        "violations": 0,
+        "controller_violations": 0,
+        "display_checks": 872,
+        "display_violations": 0,
+        "failsafe_cuts": 0,
+        "last_violation": null
+      }
+    },
+    {
+      "id": "junction:sidi-mohamed-el-wahda",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 872,
+        "violations": 0,
+        "controller_violations": 0,
+        "display_checks": 872,
+        "display_violations": 0,
+        "failsafe_cuts": 0,
+        "last_violation": null
+      }
+    },
+    {
+      "id": "junction:rn29-anoual",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 872,
+        "violations": 0,
+        "controller_violations": 0,
+        "display_checks": 872,
+        "display_violations": 0,
+        "failsafe_cuts": 0,
+        "last_violation": null
+      }
+    },
+    {
+      "id": "junction:sidi-mohamed-north",
+      "platform": "qnx",
+      "mode": "ADAPTIVE",
+      "lost": null,
+      "monitor": {
+        "checks": 872,
+        "violations": 0,
+        "controller_violations": 0,
+        "display_checks": 872,
+        "display_violations": 0,
+        "failsafe_cuts": 0,
+        "last_violation": null
+      }
+    }
+  ]
+}

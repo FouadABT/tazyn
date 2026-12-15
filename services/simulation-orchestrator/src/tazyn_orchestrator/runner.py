@@ -13,6 +13,7 @@ Data path per step (t = k * step_ms):
 
 from __future__ import annotations
 
+import time
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -24,6 +25,7 @@ from tazyn_optimizer import ApproachObservation, Bounds, Context, Proposal, make
 from tazyn_sim import APPROACHES, IntersectionModel, Scenario
 from tazyn_wire import ControllerClient, SubprocessTransport, TcpTransport, WireLine, format_line
 
+from .display_monitor import DisplayMonitor
 from .paths import host_controller_binary, repo_root
 from .safety_monitor import SafetyMonitor, TimingSpec
 
@@ -54,12 +56,13 @@ def parse_conf(path: Path) -> dict[str, int]:
     return out
 
 
-def open_qnx_gateway(address: str) -> ControllerClient:
+def open_qnx_gateway(address: str, timeout_s: float = 2.0) -> ControllerClient:
     """Connect to tazyn-gateway on a QNX target ("host:port"). Realtime clock; lab network only.
 
-    Not yet exercised against a real QNX target in this repository (see docs/qnx/QNX_VALIDATION.md)."""
+    ``timeout_s`` bounds the connect, the HELLO and every reply. Verified against the QNX 8.0 QEMU target
+    (E9, E10 in docs/qnx/QNX_VALIDATION.md)."""
     host, _, port = address.rpartition(":")
-    return ControllerClient(TcpTransport(host or address, int(port or 7300)))
+    return ControllerClient(TcpTransport(host or address, int(port or 7300), timeout_s=timeout_s))
 
 
 def open_host_controller(config_path: Path) -> ControllerClient:
@@ -160,7 +163,14 @@ class Runner:
             )
         )
         self.realtime = self.controller.clock != "simulation"
-        self.seq = 0
+        self.display = DisplayMonitor(
+            self.monitor.spec, self.scenario.step_ms, self.scenario.step_ms if self.realtime else 0
+        )
+        self.seq = time.time_ns() // 1_000_000 if self.realtime else 0
+        self.lost: str | None = None
+        self._origin = 0
+        self._pending_requests: deque[tuple[str, int, int | None]] = deque(maxlen=32)
+        self._dropped = 0
         self.last_sent_seq = 0
         self.decisions: list[DecisionRecord] = []
         self.recent_events: deque[dict[str, Any]] = deque(maxlen=self.history_limit)
@@ -190,7 +200,10 @@ class Runner:
                 )
         # Initial controller state.
         first = self.controller.query() if self.realtime else self.controller.tick(0)
-        self._absorb(first.events, first.terminal)
+        self._origin = int(first.terminal.get("t") or "0")
+        self._read_state(first.events, first.terminal)
+        self._last_progress = time.monotonic()
+        self.fallback_entries.clear()  # disregard controller history preceding attachment
         # A QNX controller may already be running when the session attaches: give the
         # independent monitor the reported baseline instead of letting it assume a fresh start.
         if self.status:
@@ -204,7 +217,30 @@ class Runner:
     # ------------------------------------------------------------------ helpers
     @property
     def done(self) -> bool:
-        return self.k >= self.scenario.steps
+        return self.k >= self.scenario.steps or self.lost is not None
+
+    def _read_state(self, events: list[WireLine], terminal: WireLine) -> int:
+        if terminal.verb != "STATE":
+            raise ConnectionError(f"expected STATE, received {terminal.verb} {terminal.get('code') or ''}")
+        ns, ew = terminal.get("ns"), terminal.get("ew")
+        known = ns in ("R", "G", "Y") and ew in ("R", "G", "Y") and "R" in (ns, ew)
+        fault = (ns, ew) == ("RF", "RF") and terminal.get("state") == "FAULT_ALL_RED"
+        if (
+            not (known or fault)
+            or not terminal.get("state")
+            or not terminal.get("mode")
+            or (terminal.get("state") == "FAULT_ALL_RED" and not fault)
+        ):
+            raise ConnectionError("invalid controller state or conflicting aspects")
+        stamp = int(terminal.get("t") or "")
+        if stamp < int(self.status.get("t", "0")):
+            raise ConnectionError("controller clock regressed")
+        dropped = int(terminal.get("dropped") or "0")
+        if dropped > self._dropped:
+            self.monitor.audit_gap(stamp, f"controller dropped {dropped - self._dropped} events")
+        self._dropped = dropped
+        self._absorb(events, terminal)
+        return stamp
 
     def _absorb(self, events: list[WireLine], terminal: WireLine) -> None:
         for e in events:
@@ -213,13 +249,15 @@ class Runner:
             t = int(f.pop("t", "0"))
             f.pop("v", None)
             self.monitor.observe_event(t, et, f)
-            rec = {"t_ms": t, "type": et, **f}
+            rec = {"t_ms": t - self._origin, "type": et, **f}
             self.recent_events.append(rec)
             self._new_events.append(rec)
             if et == "MODE" and f.get("to") == "FALLBACK":
-                self.fallback_entries.append(t)
+                self.fallback_entries.append(t - self._origin)
         if terminal.verb == "STATE":
             self.status = dict(terminal.fields)
+        elif terminal.verb == "ERR" and terminal.get("code") == "CONTROLLER_UNREACHABLE":
+            raise ConnectionError("Controller unreachable")
 
     def _offline(self, t: int) -> bool:
         return self.manual_offline or any(a <= t < b for a, b in self.offline_windows)
@@ -241,6 +279,9 @@ class Runner:
 
     # ------------------------------------------------------------------ scenario events
     def _apply_events(self, t: int) -> None:
+        while self._pending_requests:
+            group, ttl, clear_after = self._pending_requests.popleft()
+            self._send_emergency(group, ttl, t, None if clear_after is None else t + clear_after)
         while self._pending_events and int(self._pending_events[0].at_s * 1000) <= t:
             ev = self._pending_events.pop(0)
             p = ev.params
@@ -250,7 +291,7 @@ class Runner:
                 self.inject_invalid(str(p["kind"]), t)
             elif ev.type == "emergency":
                 clear_after = p.get("clear_after_s")
-                self.request_emergency(
+                self._send_emergency(
                     str(p["group"]),
                     int(float(p.get("ttl_s", 60)) * 1000),
                     t,
@@ -263,6 +304,7 @@ class Runner:
                 v, c, d = self._ack(r.terminal)
                 self._record(DecisionRecord(t, "emergency_clear", em.req_id, v, c, d, "scenario"))
                 em.clear_at_ms = None
+                self._refresh_display()
 
     def inject_invalid(self, kind: str, t: int) -> None:
         """Send a deliberately invalid recommendation (scenario 6 / fault-injection UI)."""
@@ -272,7 +314,7 @@ class Runner:
         fields = dict(
             rec_id=f"bad-{kind}-{self.seq}",
             seq=self.seq,
-            issued_ms=t,
+            issued_ms=t + self._origin,
             ttl_ms=REC_TTL_MS,
             ns_ms=plan_ns,
             ew_ms=int(self.status.get("plan_ew", "20000")),
@@ -284,12 +326,12 @@ class Runner:
         elif kind == "green_too_long":
             fields["ns_ms"] = b.max_green_ms + 10000
         elif kind == "expired":
-            fields["issued_ms"], fields["ttl_ms"] = t - 20000, 5000
+            fields["issued_ms"], fields["ttl_ms"] = t + self._origin - 20000, 5000
         elif kind == "replay":
             self.seq -= 1
             fields["seq"] = self.last_sent_seq
         elif kind == "future_timestamp":
-            fields["issued_ms"] = t + 10000
+            fields["issued_ms"] = t + self._origin + 10000
         elif kind == "low_confidence":
             fields["confidence_permille"] = 100
         elif kind == "step_too_large":
@@ -328,12 +370,24 @@ class Runner:
         )
 
     def request_emergency(self, group: str, ttl_ms: int, t: int, clear_at: int | None = None) -> None:
+        # Between steps the previous instant is already displayed. Submit on the next
+        # tick, just as JunctionAgent does, or an immediate transition loses one sample.
+        if len(self._pending_requests) == self._pending_requests.maxlen:
+            raise ValueError("emergency request queue full")
+        self._pending_requests.append((group, ttl_ms, None if clear_at is None else clear_at - t))
+
+    def _refresh_display(self) -> None:
+        reply = self.controller.query()
+        self._read_state(reply.events, reply.terminal)
+
+    def _send_emergency(self, group: str, ttl_ms: int, t: int, clear_at: int | None) -> None:
         req_id = f"emg-{len(self.emergencies) + 1}"
-        r = self.controller.emergency(req_id=req_id, group=group, issued_ms=t, ttl_ms=ttl_ms)
+        r = self.controller.emergency(req_id=req_id, group=group, issued_ms=t + self._origin, ttl_ms=ttl_ms)
         self._absorb(r.events, r.terminal)
         v, c, d = self._ack(r.terminal)
         self.emergencies.append(_EmergencyTrack(req_id, group, t, v == "ACCEPTED", clear_at_ms=clear_at))
         self._record(DecisionRecord(t, "emergency", req_id, v, c, d, f"priority_request:{group}"))
+        self._refresh_display()
 
     # ------------------------------------------------------------------ optimizer
     def _observations(self, t: int) -> dict[str, ApproachObservation]:
@@ -377,7 +431,7 @@ class Runner:
         r = self.controller.recommend(
             rec_id=rid,
             seq=self.seq,
-            issued_ms=t,
+            issued_ms=t + self._origin,
             ttl_ms=REC_TTL_MS,
             ns_ms=out.green_ns_ms,
             ew_ms=out.green_ew_ms,
@@ -392,6 +446,8 @@ class Runner:
 
     # ------------------------------------------------------------------ main step
     def step(self) -> dict[str, Any]:
+        if self.lost is not None:
+            return self.frame()
         self._new_events = []
         self.k += 1
         t = self.k * self.scenario.step_ms
@@ -403,20 +459,31 @@ class Runner:
         self.queue_samples.append(total_q)
         self.max_queue = max(self.max_queue, max(out.queues.values()))
 
-        resp = self.controller.query() if self.realtime else self.controller.tick(t)
-        self._absorb(resp.events, resp.terminal)
-        if self.realtime:
-            t = int(self.status.get("t", t))
-        self.t_ms = t
-        self._apply_events(t)
-        # Elapsed-time based so it also works with a realtime controller clock.
-        if t - self._last_decision_ms >= DECISION_PERIOD_MS:
-            self._optimize(t)
-            self._last_decision_ms = t
+        try:
+            resp = self.controller.query() if self.realtime else self.controller.tick(t)
+            t = self._read_state(resp.events, resp.terminal) - self._origin
+            if t > self.t_ms:
+                self._last_progress = time.monotonic()
+            elif self.realtime and time.monotonic() - self._last_progress >= 2:
+                raise ConnectionError("controller clock stalled")
+            self.t_ms = t
+            self._apply_events(t)
+            if t - self._last_decision_ms >= DECISION_PERIOD_MS:
+                self._optimize(t)
+                self._last_decision_ms = t
+        except (OSError, ValueError, EOFError) as exc:
+            self.lost = str(exc) or type(exc).__name__
+            self.status = {"state": "LOST", "mode": "LOST"}
+            self.monitor.audit_gap(self.t_ms, self.lost)
+            return self.frame()
 
         ns, ew = self.status.get("ns", "R"), self.status.get("ew", "R")
         self.monitor.observe_aspects(t, ns, ew)
         self.monitor.observe_state(t, self.status.get("state", "?"))
+        fault = ns == ew == "RF"
+        self.display.observe(t, "R" if fault else ns, "R" if fault else ew, failsafe=fault, cause="controller fault")
+        self.monitor.violations.extend(self.display.violations)
+        self.display.violations.clear()
         mode = self.status.get("mode", "?")
         self.mode_counts[mode] = self.mode_counts.get(mode, 0) + 1
         for em in self.emergencies:
@@ -448,6 +515,7 @@ class Runner:
         failed = self._failed_sensors(self.t_ms)
         return {
             "t_ms": self.t_ms,
+            **({"error": self.lost} if self.lost else {}),
             "progress": round(self.k / max(1, self.scenario.steps), 4),
             "scenario": {"id": self.scenario.id, "title": self.scenario.title, "seed": self.scenario.seed},
             "strategy": self.strategy.name,
