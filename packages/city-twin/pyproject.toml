@@ -7,7 +7,7 @@ license = "Apache-2.0"
 dependencies = [
   "tazyn-contracts",
   # Eclipse SUMO (EPL-2.0) is used as an external tool and library; pinned for reproducible runs.
-  "eclipse-sumo==1.29.0",
+  "eclipse-sumo==1.29.0.1",
   "sumolib==1.29.0",
   "traci==1.29.0",
   "pyproj>=3.6",  # lat/lon <-> SUMO network coordinates (sumolib geo-projection)
