@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
@@ -100,7 +100,7 @@ name = "cffi"
 version = "2.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pycparser", marker = "(python_full_version < '3.14' and implementation_name != 'PyPy') or (implementation_name != 'PyPy' and platform_python_implementation != 'PyPy')" },
+    { name = "pycparser", marker = "implementation_name != 'PyPy'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz", hash = "sha256:dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be", size = 530807, upload-time = "2026-08-03T21:21:18.939Z" }
 wheels = [
@@ -319,16 +319,14 @@ wheels = [
 
 [[package]]
 name = "eclipse-sumo"
-version = "1.29.0"
+version = "1.29.0.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "sumo-data" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/80/13/844c1bbc19afb2cecaa2e76e942394dd823c2f80a5cd7adbbcfe3342ce2f/eclipse_sumo-1.29.0-py3-none-macosx_15_0_arm64.whl", hash = "sha256:b98cb56d166ba6775f8eb9645b8cf05cf2ce31d5f197d5d5bb715293e894dd7e", size = 55888065, upload-time = "2026-12-03T15:05:34.802Z" },
-    { url = "https://files.pythonhosted.org/packages/d3/23/936d3ca85fda67856cad99439f8baf76b2abc45743efcada10c3e1855ce9/eclipse_sumo-1.29.0-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:b515a4842f2afc21d1659ca01c4c7f4e1cdf806ecedc3521eb5fb3e4c4f37a1a", size = 68640675, upload-time = "2026-12-03T15:05:39.494Z" },
-    { url = "https://files.pythonhosted.org/packages/57/b3/16feb677b67b82a90f0417d267ca782e9094fda0c6d1c14f3fd15c9f648b/eclipse_sumo-1.29.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:775996c7974425d5ecca5646761b679dcc69ebc1b4d7c346b886b3bf19922217", size = 72973198, upload-time = "2026-12-03T15:05:44.697Z" },
-    { url = "https://files.pythonhosted.org/packages/b5/e7/a075fbcfa9afe72b0afc411b38e1b2490067de7b8224b4aa5ee5a5ad01e1/eclipse_sumo-1.29.0-py3-none-win_amd64.whl", hash = "sha256:80bc2658c15d3faf38928e909642262fe6b6cb7e1651c5c0805437ae4437bb8b", size = 93808620, upload-time = "2026-12-03T15:05:50.094Z" },
+    { url = "https://files.pythonhosted.org/packages/b4/9d/4676fd89c49bc1672ff4c278e87a555fd04b2a4034e12e81145ddacabd90/eclipse_sumo-1.29.0.1-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:f8469f92301fb400d230cd46be19925d6be01cd2237e8d00932cd20b3fb5f6b0", size = 68664170, upload-time = "2026-12-19T12:40:47.121Z" },
+    { url = "https://files.pythonhosted.org/packages/b4/cc/3cce13c1db90c92f8e1810ab9092102446af83559aab338bed6be9498b01/eclipse_sumo-1.29.0.1-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:939dc0a53dba802fe39422f4c95906fce4298ac5c5ea887f6a34c1bdec22966c", size = 72991978, upload-time = "2026-12-19T12:41:06.85Z" },
 ]
 
 [[package]]
@@ -1300,13 +1298,11 @@ wheels = [
 
 [[package]]
 name = "sumo-data"
-version = "1.29.0"
+version = "1.29.0.1"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fb/49/116cd05569074d53b4686094a013aea6139d425ad391e15e7e8ea4b6dcc5/sumo_data-1.29.0-py3-none-macosx_15_0_arm64.whl", hash = "sha256:1ed958321f5555316c45fac7a0b76b157d2897c26bcce95660354a7544ef3587", size = 123941377, upload-time = "2026-12-03T15:07:01.235Z" },
-    { url = "https://files.pythonhosted.org/packages/31/1c/60f2a3b64c7f29753338981c02b3354c83114be9dfdc5bf4fc51ba956200/sumo_data-1.29.0-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:f1f42cf4be4dc59fed4781a787591d279b7ee5bf5f630e3c4df016f6ee5f7e03", size = 73299666, upload-time = "2026-12-03T15:07:06.753Z" },
-    { url = "https://files.pythonhosted.org/packages/16/bc/bb77af51b6d7df3db93d4b6d2546d02f439909e071a642aa9423a336812f/sumo_data-1.29.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:4f2de8bbf309331a5716f82dd08a00d46529726e33d230644f57129734daa7f8", size = 89685302, upload-time = "2026-12-03T15:07:12.285Z" },
-    { url = "https://files.pythonhosted.org/packages/1d/6a/2ba4dce0b5bb435732d2125ff214a805fad23236022c466b835bea82ffbe/sumo_data-1.29.0-py3-none-win_amd64.whl", hash = "sha256:7f5eb4885bf6ec219c8a7a3585dc0288f717117024cc359ad4e63c3925e35956", size = 42975372, upload-time = "2026-12-03T15:07:16.228Z" },
+    { url = "https://files.pythonhosted.org/packages/f0/6f/bd75f87761cda48b683641e9f621292eb2e6263eeca36e142ca917494a05/sumo_data-1.29.0.1-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:e835d3bc3c7846b6094eeb0de9b5eab793480e3ee4df29283c32d2ad8dff911d", size = 73300270, upload-time = "2026-12-19T12:42:48.137Z" },
+    { url = "https://files.pythonhosted.org/packages/7b/35/73778dba7aea1bff6551e4e1ea156902674a385aa53bc5c28096eefaab9b/sumo_data-1.29.0.1-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:e02947193b288760fb44673c27abae4faffb1b87feaebad39860090090443524", size = 89686420, upload-time = "2026-12-19T12:43:14.001Z" },
 ]
 
 [[package]]
@@ -1370,7 +1366,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "eclipse-sumo", specifier = "==1.29.0" },
+    { name = "eclipse-sumo", specifier = "==1.29.0.1" },
     { name = "pyproj", specifier = ">=3.6" },
     { name = "sumolib", specifier = "==1.29.0" },
     { name = "tazyn-contracts", editable = "packages/domain-contracts" },
